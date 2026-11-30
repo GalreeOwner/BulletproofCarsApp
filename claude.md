@@ -1,6 +1,32 @@
 # claude.md — Tuunup Project Instructions for Claude Code
 
-## What This App Does
+> **REBUILD IN PROGRESS (branch `mvp-rebuild`, started 29 Nov 2026).** The decisions below
+> override everything after them. The rest of this file describes the OLD pipeline
+> (admin pages, ingest/extract/promote routes, repair guides) and will be rewritten at the
+> end of the rebuild. Do not build on the old sections.
+
+## Owner decisions (Sam, 29 Nov 2026)
+**Sam is a non-coder.** Explain each step in plain language; stop for approval before deleting anything, touching the database schema, or anything involving keys.
+
+**What Tuunup is:** pick Year → Make → Model, get an urgency-ranked list of the parts most likely to fail, with quality replacement parts to buy. Three goals, in order: (1) simple, clean design that gets people to the right part fast; (2) a real parts library for car owners; (3) affiliate revenue.
+
+- **Domain:** tuunup.com only. tuunli.com is out of scope.
+- **Nothing is gated.** The whole checklist and every part link is open, for search ranking and clicks. Email sign-up appears *after* the checklist ("Found what you needed? Get an email if a recall comes up"). No accounts, no login.
+- **Urgency:** REPLACE NOW (recall issued, or owners report the failure itself causing crashes/fires) / PLAN FOR IT (strands you, 15%+ of the year's complaints, or the carmaker issued a service bulletin about it) / WATCH IT. Fixed formula in `scripts/library/urgency.ts`, never AI. Claude only confirms facts it reads (strands, caused the crash).
+- **Recalls:** NHTSA says a recall was *issued* for the model year, not whether one car still needs it. Copy says "Recall issued: free fix at the dealer. Check your VIN." Each recall is its own entry (`nhtsa_component` ends in `(RECALL)`) with no shop links.
+- **Data sources (free only, Sam 29 Nov 2026):** automated: NHTSA complaints (bulk files, with mileage at failure and towed), NHTSA manufacturer service bulletins, NHTSA recalls. RepairPal, Edmunds, KBB, forums and Humble Mechanic are cross-checked lightly by hand into `issue_sources` (fact + link, never copied text); never bulk-scraped, never bot-protection workarounds. No Reddit.
+- **Library builder:** `npm run build-library -- --make Honda --model Civic --years 2006-2011` (or `--all`; `--dry-run`, `--no-ai`, `--refresh-data`). Runs locally only; keys in `.env.local`; NHTSA downloads cache in `.cache/` (gitignored). Seed cars and generations: `scripts/library/vehicles.ts`.
+- **Fitment is absolute.** A part is listed only when its fit to the exact year, model, **trim and engine** is confirmed from a real catalogue (FCP Euro for European cars; an OEM parts catalogue or the maker's own fitment data otherwise). AI never invents or guesses a part number; only factory part numbers, and upgrade/OE-match parts only when the maker cross-references that factory number or lists the exact vehicle. Unverified = not shown.
+- **Part tiers:** OEM, OE match, Upgrade. **No economy parts, ever.** No RockAuto.
+- **Affiliate stores:** Amazon Associates, AutoZone, Advance Auto Parts, CarParts.com, CARiD, Summit Racing, JEGS, FCP Euro, 1A Auto (programmes still to verify). **No eBay** (used parts).
+- **No prices shown**, only "Check price". **Affiliate disclosure** on every page, small and discreet (but present: FTC and Amazon require it).
+- **Weekly link check** of every store link; dead links are hidden and Sam gets a report.
+- **No YouTube how-to links or repair guides in v1** (maybe later). The tables `jobs`, `issue_jobs`, `job_parts` and `job_resources` exist, empty, so guides can be added without changing other tables. Nothing in v1 reads or writes them.
+- **SEO/AEO is the main growth channel:** one pre-rendered page per year/make/model; trim is picked on that page, not in the URL.
+- **Style:** `docs/style-guide.html` ("the service manual, not the race poster"): black, Archivo condensed + IBM Plex Sans + IBM Plex Mono, amber accent, red only for REPLACE NOW.
+- **Project skills:** `.claude/skills/tuunup-design`, `tuunup-seo-copywriter`, `tuunup-affiliate-strategist`.
+
+## What This App Does (OLD)
 Tuunup helps everyday car owners find and proactively replace the parts most likely to fail on their specific vehicle. Users pick their car, see the top known issues sorted easiest-to-fix first, and get plain-language repair guides with part recommendations.
 
 **Keep it simple. The whole point is making car repair approachable for non-mechanics.**

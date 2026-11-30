@@ -1,0 +1,394 @@
+<title>Tuunup Style Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a service manual printed on asphalt. Strict 12-col grid, hairline rules, numbered spec blocks, one lamp colour. */
+:root {
+  color-scheme: dark;
+  /* Neutrals: slightly cool, biased toward gunmetal, never pure black */
+  --asphalt: #0C0D0E;     /* page background */
+  --graphite: #141618;    /* cards, panels */
+  --gunmetal: #1D2023;    /* raised, hover, inputs */
+  --rule: #2B2F33;        /* hairlines, borders */
+  --steel: #8B929A;       /* secondary text, "watch it" */
+  --chalk: #ECEAE5;       /* primary text, off-white */
+  /* Signal colours: the dashboard warning-lamp convention */
+  --amber: #FFB01F;       /* brand accent: buttons, links, "plan for it" */
+  --amber-ink: #1A1200;   /* text on amber */
+  --red: #FF4B36;         /* "replace now" only. Never decorative */
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 2px;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--asphalt); color: var(--chalk);
+  font: 400 16px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 96px;
+}
+a { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* Display type: condensed, heavy, uppercase. The engineering-drawing title block, not the race poster */
+.display {
+  font-family: var(--font-display); font-stretch: 68%; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.92;
+  text-wrap: balance; margin: 0;
+}
+.eyebrow {
+  font: 500 12px/1 var(--font-mono); text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--steel); margin: 0;
+}
+.mono { font-family: var(--font-mono); }
+
+/* Masthead */
+.mast {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  border-bottom: 1px solid var(--rule); padding-block: 20px;
+}
+.wordmark { font-family: var(--font-display); font-stretch: 100%; font-weight: 900; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; }
+.wordmark span { color: var(--amber); }
+.mast .eyebrow { text-align: right; }
+
+.hero { padding-block: 72px 56px; border-bottom: 1px solid var(--rule); display: grid; gap: 28px; }
+.hero h1 { font-size: clamp(56px, 11vw, 132px); }
+.hero h1 em { font-style: normal; color: var(--amber); }
+.hero p { max-width: 60ch; color: var(--steel); font-size: 18px; margin: 0; }
+.hero p strong { color: var(--chalk); font-weight: 500; }
+
+/* Section markers: "#1" in steel, like a manual's section reference. Never amber: amber is for actions */
+section { padding-block: 56px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
+section > header { display: grid; gap: 10px; align-content: start; }
+section > header .num { font: 500 14px/1 var(--font-mono); color: var(--steel); }
+section > header h2 { font-size: 36px; }
+section > header p { color: var(--steel); font-size: 14px; margin: 0; }
+.body { min-width: 0; display: grid; gap: 28px; }
+@media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+/* Principles */
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.principles div { background: var(--asphalt); padding: 22px; display: grid; gap: 8px; align-content: start; }
+.principles h3 { font: 600 16px/1.3 var(--font-body); margin: 0; }
+.principles p { margin: 0; color: var(--steel); font-size: 14px; }
+
+/* Swatches */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sw { border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--graphite); }
+.sw .chip { height: 84px; border-bottom: 1px solid var(--rule); }
+.sw .meta { padding: 10px 12px; display: grid; gap: 2px; }
+.sw b { font: 600 13px/1.3 var(--font-body); }
+.sw span { font: 400 12px/1.4 var(--font-mono); color: var(--steel); }
+.ratio { font: 400 13px/1.5 var(--font-body); color: var(--steel); margin: 0; max-width: 70ch; }
+
+/* Type specimen */
+.spec { border: 1px solid var(--rule); border-radius: var(--radius); }
+.spec-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; padding: 20px; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.spec-row:last-child { border-bottom: 0; }
+.spec-row .eyebrow { line-height: 1.5; }
+@media (max-width: 560px) { .spec-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.s-h1 { font-size: clamp(40px, 7vw, 72px); }
+.s-h2 { font-size: 36px; }
+.s-h3 { font: 600 20px/1.3 var(--font-body); margin: 0; }
+.s-body { margin: 0; max-width: 62ch; }
+.s-mono { font: 500 14px/1.5 var(--font-mono); margin: 0; color: var(--chalk); }
+
+/* Urgency lamps */
+.lamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.lamp-card { border: 1px solid var(--rule); background: var(--graphite); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; align-content: start; }
+.lamp-card p { margin: 0; font-size: 14px; color: var(--steel); }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start;
+  font: 700 13px/1 var(--font-display); font-stretch: 80%; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 7px 10px 6px; border-radius: var(--radius); border: 1px solid transparent; white-space: nowrap;
+}
+.badge::before { content: ""; width: 8px; height: 8px; background: currentColor; }
+.u1 { background: var(--red); color: var(--asphalt); }
+.u2 { border-color: var(--amber); color: var(--amber); }
+.u3 { border-color: var(--rule); color: var(--steel); }
+.u3::before { background: transparent; border: 1px solid currentColor; }
+
+/* Tier tags */
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tier { border-top: 2px solid var(--chalk); padding-top: 14px; display: grid; gap: 6px; }
+.tier.up { border-top-color: var(--amber); }
+.tier h3 { font: 600 16px/1.3 var(--font-body); margin: 0; }
+.tier p { margin: 0; font-size: 14px; color: var(--steel); }
+.tag { font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 7px; border: 1px solid var(--rule); color: var(--chalk); border-radius: var(--radius); justify-self: start; }
+.tag.up { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+.tag.recall { color: var(--chalk); background: var(--gunmetal); border-color: var(--gunmetal); }
+.tag.diy { color: var(--steel); }
+
+/* Example checklist page */
+.example { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--asphalt); }
+.example-note { font: 400 12px/1.4 var(--font-mono); color: var(--steel); padding: 10px 16px; border-bottom: 1px dashed var(--rule); margin: 0; }
+.veh { padding: 28px 20px 22px; border-bottom: 1px solid var(--rule); display: grid; gap: 14px; }
+.veh h3 { font-size: clamp(40px, 7vw, 64px); }
+.veh .stats { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 500 14px/1.4 var(--font-mono); color: var(--steel); }
+.veh .stats b { color: var(--chalk); font-weight: 500; }
+.item { padding: 22px 20px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; }
+.item:last-child { border-bottom: 0; }
+.check { width: 22px; height: 22px; border: 1.5px solid var(--steel); border-radius: var(--radius); margin-top: 4px; background: transparent; cursor: pointer; }
+.check[aria-checked="true"] { background: var(--amber); border-color: var(--amber); }
+.item-body { display: grid; gap: 10px; min-width: 0; }
+.item-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.item h4 { font: 600 19px/1.3 var(--font-body); margin: 0; }
+.item .part { font: 500 13px/1.4 var(--font-mono); color: var(--steel); margin: 0; }
+.item .symptom { margin: 0; color: var(--chalk); opacity: 0.86; font-size: 15px; max-width: 62ch; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 4px; }
+.pick { border: 1px solid var(--rule); background: var(--graphite); border-radius: var(--radius); padding: 14px; display: grid; gap: 10px; }
+.pick .pname { font: 500 15px/1.35 var(--font-body); margin: 0; }
+.pick .pnum { font: 400 12px/1.3 var(--font-mono); color: var(--steel); margin: 0; }
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  font: 700 14px/1 var(--font-display); font-stretch: 85%; letter-spacing: 0.06em; text-transform: uppercase;
+  border-radius: var(--radius); border: 1px solid var(--amber); background: var(--amber); color: var(--amber-ink);
+  text-decoration: none; cursor: pointer; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.btn:hover { background: var(--chalk); border-color: var(--chalk); }
+.btn.ghost { background: transparent; color: var(--chalk); border-color: var(--rule); }
+.btn.ghost:hover { border-color: var(--chalk); background: transparent; }
+.recall-box { border: 1px solid var(--rule); border-left: 3px solid var(--chalk); padding: 12px 14px; font-size: 14px; margin: 0; }
+.disclose { font: 400 11px/1.5 var(--font-body); color: var(--steel); opacity: 0.8; padding: 12px 20px; border-top: 1px solid var(--rule); margin: 0; }
+.trim { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.trim .field { min-width: 0; flex: 1 1 220px; max-width: 320px; }
+.trim p { margin: 0; font-size: 13px; color: var(--steel); flex: 1 1 200px; }
+
+/* Selector + gate */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.panel { border: 1px solid var(--rule); background: var(--graphite); border-radius: var(--radius); padding: 22px; display: grid; gap: 14px; align-content: start; }
+.panel h3 { font-size: 30px; }
+.panel p { margin: 0; font-size: 14px; color: var(--steel); }
+.field { display: grid; gap: 6px; }
+.field label { font: 500 11px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--steel); }
+.field select, .field input {
+  appearance: none; width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius);
+  background: var(--gunmetal); color: var(--chalk); border: 1px solid var(--rule); font: 500 16px var(--font-body);
+}
+.field select:focus, .field input:focus { border-color: var(--amber); outline: none; }
+.row3 { display: grid; grid-template-columns: 0.8fr 1fr 1.2fr; gap: 8px; }
+@media (max-width: 420px) { .row3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Voice */
+.voice { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.voice div { border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; display: grid; gap: 10px; align-content: start; }
+.voice h3 { font: 500 12px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; margin: 0; }
+.voice .yes h3 { color: var(--amber); }
+.voice .no h3 { color: var(--steel); }
+.voice ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; }
+.voice .no li { color: var(--steel); }
+
+.never { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.never li { font: 500 13px/1 var(--font-mono); padding: 9px 12px; border: 1px solid var(--rule); color: var(--steel); text-decoration: line-through; text-decoration-color: var(--red); border-radius: var(--radius); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <div class="mast">
+    <div class="wordmark">Tuun<span>up</span></div>
+    <p class="eyebrow">Style guide · v0.1 · Nov 2026<br>Wordmark is a placeholder</p>
+  </div>
+
+  <div class="hero">
+    <p class="eyebrow">Brand direction</p>
+    <h1 class="display">The service manual.<br><em>Not</em> the race poster.</h1>
+    <p><strong>Tuunup should feel like a well-printed shop manual laid on black asphalt:</strong> exact, calm, built to be trusted. The edge comes from precision and contrast, never from flames, flags or speed lines. One warning-lamp colour carries all the urgency, the way a dashboard does.</p>
+  </div>
+
+  <section>
+    <header><span class="num">#1</span><h2 class="display">Principles</h2><p>What every screen has to pass.</p></header>
+    <div class="body">
+      <div class="principles">
+        <div><h3>Lead with the part</h3><p>Every screen answers "what do I replace, and how soon?" before anything else. No intros, no hero images of cars.</p></div>
+        <div><h3>Colour means something</h3><p>Red and amber appear only where they carry information: urgency and the one action. Everything else is black, steel and chalk.</p></div>
+        <div><h3>Written for the novice, respected by the enthusiast</h3><p>Plain words first, the exact part name and number underneath. Nobody feels talked down to, nobody feels lost.</p></div>
+        <div><h3>Quality is the brand</h3><p>We never list the cheapest option. Every pick is factory (OEM), a match for it, or a genuine upgrade. And a part is listed only when its fit to your exact year, model, trim and engine is confirmed. That restraint is the site's point of view.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#2</span><h2 class="display">Colour</h2><p>Six neutrals, two signals. No gradients, no glow.</p></header>
+    <div class="body">
+      <div class="swatches">
+        <div class="sw"><div class="chip" style="background:var(--asphalt)"></div><div class="meta"><b>Asphalt</b><span>#0C0D0E · page</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--graphite)"></div><div class="meta"><b>Graphite</b><span>#141618 · cards</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--gunmetal)"></div><div class="meta"><b>Gunmetal</b><span>#1D2023 · inputs, hover</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--rule)"></div><div class="meta"><b>Rule</b><span>#2B2F33 · hairlines</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--steel)"></div><div class="meta"><b>Steel</b><span>#8B929A · secondary text</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--chalk)"></div><div class="meta"><b>Chalk</b><span>#ECEAE5 · primary text</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--amber)"></div><div class="meta"><b>Lamp amber</b><span>#FFB01F · buttons, links</span></div></div>
+        <div class="sw"><div class="chip" style="background:var(--red)"></div><div class="meta"><b>Lamp red</b><span>#FF4B36 · replace now only</span></div></div>
+      </div>
+      <p class="ratio">Chalk on asphalt and steel on asphalt both pass accessibility contrast for body text. Amber buttons carry near-black text, never white. Red is reserved for the most urgent badge: if it shows up anywhere else, it stops meaning "stop".</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#3</span><h2 class="display">Type</h2><p>Three faces, all free, all self-hosted by the site.</p></header>
+    <div class="body">
+      <div class="spec">
+        <div class="spec-row"><p class="eyebrow">Display<br>Archivo, condensed, 800</p><p class="display s-h1">2010 Honda Civic</p></div>
+        <div class="spec-row"><p class="eyebrow">Section<br>Archivo, condensed, 800</p><p class="display s-h2">Parts to replace</p></div>
+        <div class="spec-row"><p class="eyebrow">Item title<br>Plex Sans, 600</p><p class="s-h3">Engine mount wears out and cracks</p></div>
+        <div class="spec-row"><p class="eyebrow">Body<br>Plex Sans, 400</p><p class="s-body">The rubber in the front mount breaks down, so the engine rocks when you shift into drive. Left alone it strains the other mounts and the exhaust.</p></div>
+        <div class="spec-row"><p class="eyebrow">Specs<br>Plex Mono, 500</p><p class="s-mono">PART 50820-SNA-A82 · FITS 2006–2011 · 1.8L</p></div>
+      </div>
+      <p class="ratio">Archivo stretches from condensed to wide in one family, so headlines can be tight and tall like an engineering title block without looking like a racing livery. IBM Plex was drawn for an engineering company, which suits a parts catalogue, and its mono cut makes part numbers and fitment read like a spec sheet.</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#4</span><h2 class="display">Urgency</h2><p>Borrowed from the dashboard every driver already reads. Shape changes too, so it works for colour-blind readers.</p></header>
+    <div class="body">
+      <div class="lamps">
+        <div class="lamp-card"><span class="badge u1">Replace now</span><p>Open safety recall, or a failure linked to crashes or fires in owner complaints. Solid red, solid lamp.</p></div>
+        <div class="lamp-card"><span class="badge u2">Plan for it</span><p>Will leave you stranded or cause bigger damage when it goes, or it's one of the most complained-about parts on this car. Amber outline.</p></div>
+        <div class="lamp-card"><span class="badge u3">Watch it</span><p>Known weak spot, usually a nuisance rather than a breakdown. Replace when convenient. Steel, hollow lamp.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#5</span><h2 class="display">Part tiers</h2><p>The catalogue's point of view, in three labels.</p></header>
+    <div class="body">
+      <div class="tiers">
+        <div class="tier"><span class="tag">OEM</span><h3>Factory part</h3><p>Made by or for the carmaker. The safe default when the original design was sound.</p></div>
+        <div class="tier"><span class="tag">OE match</span><h3>Same spec, other maker</h3><p>Often the same factory that supplied the carmaker, sold under its own name.</p></div>
+        <div class="tier up"><span class="tag up">Upgrade</span><h3>Built better than stock</h3><p>Fixes the reason the original failed: metal where it was plastic, a better seal, a stronger design.</p></div>
+      </div>
+      <p class="ratio">There is no "economy" tier on purpose. When the factory part is the thing that keeps failing, the upgrade is listed first.</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#6</span><h2 class="display">Checklist page</h2><p>The page people land on from search.</p></header>
+    <div class="body">
+      <div class="example">
+        <p class="example-note">Example layout. Issues, brands and part numbers are placeholders, not researched data.</p>
+        <div class="veh">
+          <p class="eyebrow">Common problems · parts to replace</p>
+          <h3 class="display">2010 Honda Civic</h3>
+          <div class="stats"><span><b>11</b> known issues</span><span><b>1</b> open recall</span><span>From <b>2,400+</b> owner complaints</span></div>
+          <div class="trim">
+            <div class="field"><label for="tr">Trim &amp; engine</label><select id="tr"><option>LX · 1.8L 4-cyl</option></select></div>
+            <p>Parts are shown only once they're confirmed to fit the trim you pick.</p>
+          </div>
+        </div>
+
+        <div class="item">
+          <button class="check" role="checkbox" aria-checked="false" aria-label="Mark as done" id="c1"></button>
+          <div class="item-body">
+            <div class="item-top"><span class="badge u1">Replace now</span><span class="tag recall">Open recall</span></div>
+            <h4>Driver airbag inflator can rupture</h4>
+            <p class="part">Driver front airbag inflator</p>
+            <p class="symptom">No warning before it fails. The dealer replaces it free.</p>
+            <p class="recall-box">Open recall: free fix at any Honda dealer. Call with your VIN to book it.</p>
+          </div>
+        </div>
+
+        <div class="item">
+          <button class="check" role="checkbox" aria-checked="true" aria-label="Mark as done" id="c2"></button>
+          <div class="item-body">
+            <div class="item-top"><span class="badge u2">Plan for it</span><span class="tag diy">DIY friendly</span></div>
+            <h4>Front engine mount wears out</h4>
+            <p class="part">Front engine mount, hydraulic</p>
+            <p class="symptom">A clunk or heavy shake when you shift into drive or reverse.</p>
+            <div class="picks">
+              <div class="pick"><span class="tag">OEM</span><p class="pname">Factory hydraulic mount</p><p class="pnum">PART 00000-XXX-000 · placeholder</p><a class="btn" href="#">Check price</a></div>
+              <div class="pick"><span class="tag up">Upgrade</span><p class="pname">Reinforced mount, stiffer rubber</p><p class="pnum">PART XX-0000 · placeholder</p><a class="btn ghost" href="#">Check price</a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="item">
+          <button class="check" role="checkbox" aria-checked="false" aria-label="Mark as done" id="c3"></button>
+          <div class="item-body">
+            <div class="item-top"><span class="badge u3">Watch it</span></div>
+            <h4>AC stops blowing cold</h4>
+            <p class="part">AC compressor clutch relay</p>
+            <p class="symptom">Cold air comes and goes, worst on hot days in traffic.</p>
+          </div>
+        </div>
+
+        <div class="item" style="grid-template-columns:minmax(0,1fr)">
+          <div class="panel" style="background:var(--graphite)">
+            <h3 class="display">Found what you needed?</h3>
+            <p>Get an email if a recall or a new known issue comes up for your 2010 Civic. Nothing else.</p>
+            <div class="field"><label for="em">Email</label><input id="em" type="email" value="you@example.com"></div>
+            <a class="btn" href="#">Watch my car</a>
+          </div>
+        </div>
+
+        <p class="disclose">We may earn a commission on purchases. Issue data: NHTSA owner complaints.</p>
+      </div>
+      <p class="ratio">One amber button per part card, ghost style for the second option, so the eye always lands on one action. A recall gets no shop button at all: it's free at the dealer, and saying so is what earns the click on everything else.</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#7</span><h2 class="display">Search</h2><p>Year, make, model. Trim is picked on the checklist page.</p></header>
+    <div class="body">
+      <div class="two">
+        <div class="panel" style="max-width:520px">
+          <h3 class="display">Find your car</h3>
+          <div class="row3">
+            <div class="field"><label for="yr">Year</label><select id="yr"><option>2010</option></select></div>
+            <div class="field"><label for="mk">Make</label><select id="mk"><option>Honda</option></select></div>
+            <div class="field"><label for="md">Model</label><select id="md"><option>Civic</option></select></div>
+          </div>
+          <a class="btn" href="#">Show parts to replace</a>
+        </div>
+      </div>
+      <p class="ratio">Nothing is behind a sign-up. The email offer appears after the checklist, once someone has what they came for. Keeping trim off the search form keeps one page per year, make and model for Google, while parts still only show for an exact fit.</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#8</span><h2 class="display">Voice</h2><p>The mechanic friend who tells you straight.</p></header>
+    <div class="body">
+      <div class="voice">
+        <div class="yes"><h3>Sounds like</h3><ul>
+          <li>"This mount wears out around 80,000 miles. Replace it before it takes the exhaust with it."</li>
+          <li>"The factory part is plastic and cracks. The upgrade is aluminum."</li>
+          <li>"Open recall. Free at the dealer."</li>
+        </ul></div>
+        <div class="no"><h3>Never sounds like</h3><ul>
+          <li>"Unleash your ride's full potential!"</li>
+          <li>"Don't let a ticking time bomb ruin your life."</li>
+          <li>"Leveraging data-driven insights to optimize maintenance."</li>
+        </ul></div>
+      </div>
+      <p class="ratio">Blunt about the car, never alarmist. Name the part the way a parts counter would, then say in plain words what it does. Sentence case everywhere except display headlines and badges.</p>
+    </div>
+  </section>
+
+  <section>
+    <header><span class="num">#9</span><h2 class="display">Never</h2><p>The racing clichés, ruled out.</p></header>
+    <div class="body">
+      <ul class="never">
+        <li>Checker flags</li><li>Carbon-fibre texture</li><li>Speed lines</li><li>Flames</li><li>Slanted "fast" italics</li><li>Chrome or metallic gradients</li><li>Neon glow</li><li>Stock photos of mechanics</li><li>Rounded pill buttons</li><li>Emoji as icons</li><li>Fake prices</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('.check').forEach(function (b) {
+  b.addEventListener('click', function () {
+    b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  });
+});
+document.querySelectorAll('a[href="#"]').forEach(function (a) {
+  a.addEventListener('click', function (e) { e.preventDefault(); });
+});
+</script>
