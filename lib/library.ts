@@ -1,0 +1,104 @@
+// Reads the car library for the public pages. Public read key only: the site can read, never write.
+// Pages are built ahead of time and refreshed daily, so these run at build time, not per visitor.
+
+import { cache } from "react";
+import { supabase } from "@/lib/supabaseClient";
+
+export type Make = { id: string; name: string; slug: string };
+export type Model = { id: string; make_id: string; name: string; slug: string };
+export type Generation = { id: string; model_id: string; name: string; year_start: number; year_end: number };
+export type Issue = {
+  id: string;
+  year: number;
+  nhtsa_component: string;
+  title: string;
+  part_name: string;
+  symptom: string;
+  urgency: 1 | 2 | 3;
+  complaint_count: number;
+  has_recall: boolean;
+  recall_campaigns: string[];
+  tsb_numbers: string[];
+  crash_or_fire: boolean;
+  strands_driver: boolean;
+  diy_friendly: boolean;
+  miles_low: number | null;
+  miles_high: number | null;
+  towed_count: number;
+  sort_order: number;
+  updated_at: string;
+};
+
+/** A model with the years that have a page, and how many issues each year lists. */
+export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number }[] };
+
+/** A page is indexed (and offered in the picker) only with at least this many complaint-based issues. */
+export const MIN_ISSUES_TO_INDEX = 3;
+
+function fail(what: string, message: string): never {
+  throw new Error(`Could not load ${what}: ${message}`);
+}
+
+// Supabase returns at most 1,000 rows per request, so read in pages.
+async function allRows<T>(what: string, page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) fail(what, error.message);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+/** Every make and model with its years. Small (one row per model-year), used by the picker and index pages. */
+export const getCatalog = cache(async (): Promise<ModelEntry[]> => {
+  const [makes, models, rows] = await Promise.all([
+    allRows<Make>("makes", (a, b) => supabase.from("makes").select("id, name, slug").order("name").range(a, b)),
+    allRows<Model>("models", (a, b) => supabase.from("models").select("id, make_id, name, slug").order("name").range(a, b)),
+    allRows<{ model_id: string; year: number; has_recall: boolean }>("issues", (a, b) =>
+      supabase.from("issues").select("model_id, year, has_recall").order("id").range(a, b)),
+  ]);
+  const makeById = new Map(makes.map((m) => [m.id, m]));
+  const counts = new Map<string, Map<number, { issues: number; recalls: number }>>();
+  for (const r of rows) {
+    const byYear = counts.get(r.model_id) ?? new Map();
+    const c = byYear.get(r.year) ?? { issues: 0, recalls: 0 };
+    if (r.has_recall) c.recalls++; else c.issues++;
+    byYear.set(r.year, c);
+    counts.set(r.model_id, byYear);
+  }
+  return models
+    .filter((m) => makeById.has(m.make_id) && counts.has(m.id))
+    .map((m) => ({
+      make: makeById.get(m.make_id)!,
+      model: m,
+      years: [...counts.get(m.id)!.entries()].map(([year, c]) => ({ year, ...c })).sort((a, b) => a.year - b.year),
+    }))
+    .sort((a, b) => a.make.name.localeCompare(b.make.name) || a.model.name.localeCompare(b.model.name));
+});
+
+export async function findModel(makeSlug: string, modelSlug: string): Promise<ModelEntry | null> {
+  const catalog = await getCatalog();
+  return catalog.find((e) => e.make.slug === makeSlug && e.model.slug === modelSlug) ?? null;
+}
+
+export const getGenerations = cache(async (modelId: string): Promise<Generation[]> => {
+  const { data, error } = await supabase.from("generations").select("id, model_id, name, year_start, year_end").eq("model_id", modelId).order("year_start");
+  if (error) fail("generations", error.message);
+  return data ?? [];
+});
+
+export const getIssues = cache(async (modelId: string, year: number): Promise<Issue[]> => {
+  const { data, error } = await supabase
+    .from("issues")
+    .select("id, year, nhtsa_component, title, part_name, symptom, urgency, complaint_count, has_recall, recall_campaigns, tsb_numbers, crash_or_fire, strands_driver, diy_friendly, miles_low, miles_high, towed_count, sort_order, updated_at")
+    .eq("model_id", modelId)
+    .eq("year", year)
+    .order("sort_order");
+  if (error) fail("issues", error.message);
+  return (data ?? []) as Issue[];
+});
+
+export const vehicleName = (e: ModelEntry, year?: number) => `${year ? `${year} ` : ""}${e.make.name} ${e.model.name}`;
+export const carPath = (e: ModelEntry, year?: number) => `/${e.make.slug}/${e.model.slug}${year ? `/${year}` : ""}`;
+export const miles = (n: number) => n.toLocaleString("en-US");

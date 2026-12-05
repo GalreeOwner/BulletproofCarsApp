@@ -232,7 +232,8 @@ const MERGE: Record<string, string> = {
   "FUEL SYSTEM, DIESEL": "FUEL SYSTEM",
   "FUEL SYSTEM, OTHER": "FUEL SYSTEM",
   "STRUCTURE": "STRUCTURE",
-  "VISIBILITY/WIPER": "WIPERS",
+  "VISIBILITY/WIPER": "VISIBILITY", // the same category under its older name
+  "FUEL/PROPULSION SYSTEM": "FUEL SYSTEM", // newer name; both runs merged them every time
 };
 
 export const IGNORED = new Set(["UNKNOWN OR OTHER", "", "EQUIPMENT ADAPTIVE/MOBILITY", "CHILD SEAT", "TIRES"]);

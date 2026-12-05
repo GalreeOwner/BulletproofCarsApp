@@ -58,8 +58,15 @@ export async function upsertVehicle(db: SupabaseClient, v: SeedVehicle): Promise
   return model.id as string;
 }
 
-/** Saves one model year's issues. Returns components already in the database that this run no longer lists. */
-export async function upsertIssues(db: SupabaseClient, modelId: string, year: number, rows: IssueRow[]): Promise<string[]> {
+// Anything hand-made that hangs off an issue. An issue with any of these is never deleted automatically.
+const LINKED = ["issue_parts", "issue_jobs", "issue_sources"] as const;
+
+/**
+ * Saves one model year's issues. Rows from an earlier run that this run no longer lists
+ * (because issues were merged or dropped) are removed, unless parts, repair guides or
+ * source links have been attached to them by hand. Those are kept and returned for review.
+ */
+export async function saveYear(db: SupabaseClient, modelId: string, year: number, rows: IssueRow[]): Promise<string[]> {
   if (rows.length) {
     await must(
       db.from("issues")
@@ -68,10 +75,26 @@ export async function upsertIssues(db: SupabaseClient, modelId: string, year: nu
       `save issues for ${year}`,
     );
   }
-  const existing = await must(
-    db.from("issues").select("nhtsa_component").eq("model_id", modelId).eq("year", year),
+  const existing = await must<{ id: string; nhtsa_component: string }[]>(
+    db.from("issues").select("id, nhtsa_component").eq("model_id", modelId).eq("year", year),
     `read issues for ${year}`,
   );
   const now = new Set(rows.map((r) => r.nhtsa_component));
-  return (existing as { nhtsa_component: string }[]).map((e) => e.nhtsa_component).filter((c) => !now.has(c));
+  const stale = existing.filter((e) => !now.has(e.nhtsa_component));
+  if (!stale.length) return [];
+
+  const linked = new Set<string>();
+  for (const table of LINKED) {
+    const hits = await must<{ issue_id: string }[]>(
+      db.from(table).select("issue_id").in("issue_id", stale.map((s) => s.id)),
+      `check ${table} for ${year}`,
+    );
+    hits.forEach((h) => linked.add(h.issue_id));
+  }
+  const removable = stale.filter((s) => !linked.has(s.id)).map((s) => s.id);
+  if (removable.length) {
+    const { error } = await db.from("issues").delete().in("id", removable);
+    if (error) throw new Error(`Supabase: remove old issues for ${year} failed: ${error.message}`);
+  }
+  return stale.filter((s) => linked.has(s.id)).map((s) => s.nhtsa_component);
 }
