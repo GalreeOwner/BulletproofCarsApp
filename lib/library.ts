@@ -30,7 +30,7 @@ export type Issue = {
 };
 
 /** A model with the years that have a page, and how many issues each year lists. */
-export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number }[] };
+export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number; updated: string }[] };
 
 /** A page is indexed (and offered in the picker) only with at least this many complaint-based issues. */
 export const MIN_ISSUES_TO_INDEX = 3;
@@ -55,15 +55,16 @@ export const getCatalog = cache(async (): Promise<ModelEntry[]> => {
   const [makes, models, rows] = await Promise.all([
     allRows<Make>("makes", (a, b) => supabase.from("makes").select("id, name, slug").order("name").range(a, b)),
     allRows<Model>("models", (a, b) => supabase.from("models").select("id, make_id, name, slug").order("name").range(a, b)),
-    allRows<{ model_id: string; year: number; has_recall: boolean }>("issues", (a, b) =>
-      supabase.from("issues").select("model_id, year, has_recall").order("id").range(a, b)),
+    allRows<{ model_id: string; year: number; has_recall: boolean; updated_at: string }>("issues", (a, b) =>
+      supabase.from("issues").select("model_id, year, has_recall, updated_at").order("id").range(a, b)),
   ]);
   const makeById = new Map(makes.map((m) => [m.id, m]));
-  const counts = new Map<string, Map<number, { issues: number; recalls: number }>>();
+  const counts = new Map<string, Map<number, { issues: number; recalls: number; updated: string }>>();
   for (const r of rows) {
     const byYear = counts.get(r.model_id) ?? new Map();
-    const c = byYear.get(r.year) ?? { issues: 0, recalls: 0 };
+    const c = byYear.get(r.year) ?? { issues: 0, recalls: 0, updated: r.updated_at };
     if (r.has_recall) c.recalls++; else c.issues++;
+    if (r.updated_at > c.updated) c.updated = r.updated_at; // the page's latest change, for the sitemap
     byYear.set(r.year, c);
     counts.set(r.model_id, byYear);
   }

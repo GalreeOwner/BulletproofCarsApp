@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tuunup
 
-## Getting Started
+Pick your car and see the parts most likely to fail on it, ranked by how soon to deal with them.
+Built from owner complaints, recalls and service bulletins filed with NHTSA. Live at **tuunup.com**.
 
-First, run the development server:
+Project rules and decisions live in [`claude.md`](claude.md).
+
+## Two halves
+
+1. **The site** (`app/`): Next.js pages, built ahead of time from the database and refreshed daily.
+   It only reads, with the public key.
+2. **The library builder** (`scripts/`): runs on your own computer. Downloads NHTSA data, groups
+   it by generation, asks Claude to word each problem in plain English, scores urgency with a fixed
+   formula, and saves the results. It needs the private keys in `.env.local`, which never leave your computer.
+
+## Run the site locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000, updates as you edit
+npm run build        # the same build Vercel runs; must pass before you push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Add or refresh cars
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build-library -- --make Honda --model Civic --dry-run   # preview, nothing saved
+npm run build-library -- --make Honda --model Civic --ai sonnet  # build and save
+npm run build-library -- --resume --ai sonnet                    # pick up a batch after closing the window
+```
 
-## Learn More
+Also needs `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` in `.env.local`. Cars and generations
+are listed in `scripts/library/vehicles.ts`. The live site picks up new data within a day, or straight
+away on the next deploy.
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Vercel builds every push. The `main` branch is production (tuunup.com); other branches get preview links.
