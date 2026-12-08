@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DoneBox from "./DoneBox";
 import {
-  carPath, findModel, getCatalog, getGenerations, getIssues, miles, MIN_ISSUES_TO_INDEX, vehicleName,
+  carPath, findModel, getCatalog, getGenerations, getIssues, miles, MIN_ISSUES_TO_INDEX, systemOf, vehicleName,
   type Issue, type ModelEntry,
 } from "@/lib/library";
 import { NHTSA_RECALLS_URL, SITE_URL } from "@/lib/site";
@@ -35,10 +35,18 @@ type Data = NonNullable<Awaited<ReturnType<typeof load>>>;
 
 // Titles often contain their own "and", so items are separated with semicolons.
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")}; and ${xs[xs.length - 1]}`);
-// "Steering feels sticky" → "steering feels sticky", but "AC stops blowing cold" and "ABS light" keep their capitals.
-const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+// "Steering feels sticky" → "steering feels sticky"; "AC", "ABS" and "EcoBoost" keep their capitals.
+const lower = (s: string) => (/^[A-Z][a-z]*(?=[\s,]|$)/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-/** The first sentence answers the search outright; the FAQ and meta description reuse it, word for word. */
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
+const reports = (n: number) => `${miles(n)} owner report${n === 1 ? "" : "s"}`;
+// The systems people search by name most ("2016 Civic transmission problems") get their question first.
+const SEARCHED_FIRST = ["Transmission", "Engine and cooling"];
+
+/**
+ * The page's answers, written from the data only. The first answers the search outright; it is also
+ * the meta description's source. Every answer appears on the page and, word for word, in the FAQ markup.
+ */
 function answers(d: Data) {
   const v = vehicleName(d.e, d.year);
   const top = [...d.issues].sort((a, b) => b.complaint_count - a.complaint_count).slice(0, 3).map((i) => lower(i.title));
@@ -48,17 +56,56 @@ function answers(d: Data) {
   const recalls = d.recalls.length
     ? `Yes. NHTSA lists ${d.recalls.length} recall${d.recalls.length > 1 ? "s" : ""} for the ${v}: ${list(d.recalls.map((r) => lower(r.title)))}. Recall repairs are free at the dealer. Check whether your car still needs one with your VIN at nhtsa.gov/recalls.`
     : `NHTSA lists no recalls for the ${v}. You can confirm with your VIN at nhtsa.gov/recalls.`;
-  return { v, common, recalls };
+  const faq: { q: string; a: string }[] = [
+    { q: `What are the most common problems on the ${v}?`, a: common },
+    { q: `Does the ${v} have recalls?`, a: recalls },
+  ];
+
+  // "Does the 2016 Honda Civic have transmission problems?"
+  const bySystem = new Map<string, Issue[]>();
+  for (const i of d.issues) bySystem.set(systemOf(i.nhtsa_component), [...(bySystem.get(systemOf(i.nhtsa_component)) ?? []), i]);
+  const total = (xs: Issue[]) => xs.reduce((n, i) => n + i.complaint_count, 0);
+  const systems = [...bySystem.entries()]
+    .filter(([, xs]) => total(xs) > 0)
+    .sort(([a, xa], [b, xb]) => (SEARCHED_FIRST.includes(b) ? 1 : 0) - (SEARCHED_FIRST.includes(a) ? 1 : 0) || total(xb) - total(xa))
+    .slice(0, 3);
+  for (const [system, xs] of systems) {
+    const named = xs.filter((i) => i.complaint_count > 0).sort((a, b) => b.complaint_count - a.complaint_count).slice(0, 3).map((i) => `${lower(i.title)} (${reports(i.complaint_count)})`);
+    faq.push({ q: `Does the ${v} have ${system.toLowerCase()} problems?`, a: `Yes. Owners of the ${v} report: ${list(named)}.` });
+  }
+
+  // "2016 Civic problems at 100k miles"
+  // The four most reported problems that have mileage, in the order they tend to show up.
+  const withMiles = d.issues.filter((i) => i.miles_low && i.miles_high && i.complaint_count > 0)
+    .sort((a, b) => b.complaint_count - a.complaint_count).slice(0, 4)
+    .sort((a, b) => a.miles_low! - b.miles_low!);
+  if (withMiles.length >= 2) faq.push({
+    q: `At what mileage do problems show up on the ${v}?`,
+    a: `Going by the mileage owners gave when they reported them: ${list(withMiles.map((i) => `${lower(i.title)} usually at ${miles(i.miles_low!)}–${miles(i.miles_high!)} miles`))}.`,
+  });
+
+  // "Is the 2016 Civic a good year?" Answered as a comparison of report counts, never a verdict.
+  const ranked = [...d.e.years].filter((y) => y.reports > 0).sort((a, b) => b.reports - a.reports);
+  const pos = ranked.findIndex((y) => y.year === d.year);
+  const name = `${d.e.make.name} ${d.e.model.name}`;
+  if (ranked.length > 2 && pos >= 0) faq.push({
+    q: `How does the ${d.year} compare with other ${name} years?`,
+    a: `Owners filed ${miles(ranked[pos].reports)} complaints about the known problems on the ${v}, the ${pos === 0 ? "most" : pos === ranked.length - 1 ? "fewest" : `${ordinal(pos + 1)} most`} of the ${ranked.length} ${name} years we cover${pos === 0 ? "" : ` (the ${ranked[0].year} had the most)`}. More cars sold and more years on the road both mean more reports, so use this as a guide, not a verdict.`,
+  });
+
+  return { v, common, top, faq };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const d = await load(await params);
   if (!d) return {};
-  const v = vehicleName(d.e, d.year);
-  const r = d.recalls.length ? ` and ${d.recalls.length} recall${d.recalls.length > 1 ? "s" : ""}` : "";
+  const { v, top } = answers(d);
+  const r = d.recalls.length ? ` & ${d.recalls.length} Recall${d.recalls.length > 1 ? "s" : ""}` : "";
   return {
-    title: `${v} Common Problems & Parts to Replace`,
-    description: `${d.issues.length} known problems${r} on the ${v}, ranked by how soon to deal with them, from owner complaints filed with NHTSA.`,
+    title: `${v} Problems: ${d.issues.length} Known Issue${d.issues.length === 1 ? "" : "s"}${r}`,
+    description: top.length
+      ? `Most reported ${v} problems: ${list(top)}. Plus ${d.recalls.length || "no"} recall${d.recalls.length === 1 ? "" : "s"}. Ranked by how soon to fix them, with typical mileage.`
+      : `Known problems and recalls on the ${v}, from owner complaints filed with NHTSA.`,
     alternates: { canonical: carPath(d.e, d.year) },
     robots: d.issues.length >= MIN_ISSUES_TO_INDEX ? undefined : { index: false, follow: true },
   };
@@ -87,7 +134,7 @@ function IssueItem({ i, d }: { i: Issue; d: Data }) {
           {i.diy_friendly && <span className="tag">DIY friendly</span>}
         </div>
         <h3>{i.title}</h3>
-        <p className="part">{i.part_name}</p>
+        <p className="part">{systemOf(i.nhtsa_component)} · {i.part_name}</p>
         <p className="symptom">{i.symptom}</p>
         <Evidence i={i} d={d} />
       </div>
@@ -133,10 +180,7 @@ function jsonLd(d: Data, a: ReturnType<typeof answers>) {
     },
     {
       "@context": "https://schema.org", "@type": "FAQPage",
-      mainEntity: [
-        { "@type": "Question", name: `What are the most common problems on the ${a.v}?`, acceptedAnswer: { "@type": "Answer", text: a.common } },
-        { "@type": "Question", name: `Does the ${a.v} have recalls?`, acceptedAnswer: { "@type": "Answer", text: a.recalls } },
-      ],
+      mainEntity: a.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ];
 }
@@ -190,7 +234,7 @@ export default async function YearPage({ params }: Params) {
           <Link href={carPath(e)}>{e.model.name}</Link><span>/</span><span>{year}</span>
         </nav>
         <p className="eyebrow">Common problems · parts to replace</p>
-        <h1 className="display">{a.v}</h1>
+        <h1 className="display">{a.v} problems</h1>
         <div className="stats">
           <span><b>{issues.length}</b> known problem{issues.length === 1 ? "" : "s"}</span>
           {recalls.length > 0 && <span><a href="#recalls"><b>{recalls.length}</b> recall{recalls.length > 1 ? "s" : ""} issued</a></span>}
@@ -242,8 +286,7 @@ export default async function YearPage({ params }: Params) {
       <section className="sec" aria-labelledby="faq-h">
         <header><span className="num">#{++n}</span><h2 className="display" id="faq-h">Questions</h2></header>
         <div className="body faq">
-          <div><h3>What are the most common problems on the {a.v}?</h3><p>{a.common}</p></div>
-          <div><h3>Does the {a.v} have recalls?</h3><p>{a.recalls}</p></div>
+          {a.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
         </div>
       </section>
 

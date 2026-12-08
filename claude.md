@@ -80,3 +80,10 @@ Never paste a key into chat or code. `.env*` is gitignored.
 - No admin pages in the app: the library is built by the local script.
 - No prices on the site, no economy parts, no eBay, no RockAuto, no AI-guessed part numbers.
 - No YouTube links or repair guides in v1.
+
+## Search wording (Sam, 6 Dec 2026)
+Pages are shaped around how people actually search, and every answer is worked out from the data, never typed in:
+- **Year page:** title `2016 Honda Civic Problems: 19 Known Issues & 5 Recalls`; h1 "… problems". Each problem shows its system (`systemOf()` in `lib/library.ts` turns NHTSA categories into searched words: "Transmission", "Brakes"). FAQ: most common problems, recalls, up to three "Does the … have transmission problems?" (transmission and engine first, since those are searched most), "At what mileage…", and "How does the 2016 compare with other years?".
+- **Model page:** title `Honda Civic Problems by Year (2008–2020) & Years to Avoid`. Most reported problems across years, the years with the most complaints, and FAQ for "years with the most / fewest problems".
+- **Never a verdict.** Year comparisons are complaint counts, always with the caveat that more cars sold and more years on the road mean more reports. Never "reliable", "best" or "worst" as Tuunup's own judgement.
+- The visible FAQ and the FAQPage markup come from the same `faq` array, so they can't drift.

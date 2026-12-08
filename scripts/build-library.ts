@@ -15,7 +15,7 @@
 //   --resume          pick up the last batch after the window was closed (add --ai sonnet for a Sonnet batch)
 //   --dry-run         do everything except save to Supabase (writes preview files instead)
 //   --no-ai           skip the Claude step (placeholder wording; implies --dry-run)
-//   --refresh-data    download fresh NHTSA bulk files first (do this monthly)
+//   --refresh-data    download fresh NHTSA bulk files and recalls first (do this monthly)
 //
 // Needs .env.local with NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ANTHROPIC_API_KEY.
 
@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { SEED, SEED_YEARS, findSeed, type Generation, type SeedVehicle } from "./library/vehicles";
-import { buildSubset, fetchRecalls, loadSubset, type Complaint, type Recall } from "./library/nhtsa";
+import { buildSubset, fetchRecalls, loadSubset, RECALL_CACHE, type Complaint, type Recall } from "./library/nhtsa";
 import { buildGenerationEvidence, MIN_COMPLAINTS, statsOf } from "./library/evidence";
 import { MODELS, placeholderWording, readWording, wordingRequest, type GenWording, type IssueWording, type ModelKey } from "./library/wording";
 import { causesFireOrCrash, recallUrgency, urgencyOf } from "./library/urgency";
@@ -299,6 +299,7 @@ async function main() {
   const claude = o.noAi ? null : new Anthropic();
   const db = o.dryRun ? null : adminClient();
 
+  if (o.refresh) fs.rmSync(RECALL_CACHE, { recursive: true, force: true }); // fresh recalls too
   await buildSubset(o.refresh);
   const jobs = await buildJobs(o);
   if (!jobs.length) { console.log("Nothing to do."); return; }

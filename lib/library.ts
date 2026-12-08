@@ -30,7 +30,7 @@ export type Issue = {
 };
 
 /** A model with the years that have a page, and how many issues each year lists. */
-export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number; updated: string }[] };
+export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number; reports: number; updated: string }[] };
 
 /** A page is indexed (and offered in the picker) only with at least this many complaint-based issues. */
 export const MIN_ISSUES_TO_INDEX = 3;
@@ -55,15 +55,15 @@ export const getCatalog = cache(async (): Promise<ModelEntry[]> => {
   const [makes, models, rows] = await Promise.all([
     allRows<Make>("makes", (a, b) => supabase.from("makes").select("id, name, slug").order("name").range(a, b)),
     allRows<Model>("models", (a, b) => supabase.from("models").select("id, make_id, name, slug").order("name").range(a, b)),
-    allRows<{ model_id: string; year: number; has_recall: boolean; updated_at: string }>("issues", (a, b) =>
-      supabase.from("issues").select("model_id, year, has_recall, updated_at").order("id").range(a, b)),
+    allRows<{ model_id: string; year: number; has_recall: boolean; complaint_count: number; updated_at: string }>("issues", (a, b) =>
+      supabase.from("issues").select("model_id, year, has_recall, complaint_count, updated_at").order("id").range(a, b)),
   ]);
   const makeById = new Map(makes.map((m) => [m.id, m]));
-  const counts = new Map<string, Map<number, { issues: number; recalls: number; updated: string }>>();
+  const counts = new Map<string, Map<number, { issues: number; recalls: number; reports: number; updated: string }>>();
   for (const r of rows) {
     const byYear = counts.get(r.model_id) ?? new Map();
-    const c = byYear.get(r.year) ?? { issues: 0, recalls: 0, updated: r.updated_at };
-    if (r.has_recall) c.recalls++; else c.issues++;
+    const c = byYear.get(r.year) ?? { issues: 0, recalls: 0, reports: 0, updated: r.updated_at };
+    if (r.has_recall) c.recalls++; else { c.issues++; c.reports += r.complaint_count; }
     if (r.updated_at > c.updated) c.updated = r.updated_at; // the page's latest change, for the sitemap
     byYear.set(r.year, c);
     counts.set(r.model_id, byYear);
@@ -99,6 +99,48 @@ export const getIssues = cache(async (modelId: string, year: number): Promise<Is
   if (error) fail("issues", error.message);
   return (data ?? []) as Issue[];
 });
+
+/** Every problem row for one model, all years: used to rank years and find the problems shared across them. */
+export const getModelProblems = cache(async (modelId: string) => {
+  const { data, error } = await supabase
+    .from("issues")
+    .select("year, title, complaint_count, has_recall")
+    .eq("model_id", modelId)
+    .eq("has_recall", false);
+  if (error) fail("model problems", error.message);
+  return (data ?? []) as { year: number; title: string; complaint_count: number; has_recall: boolean }[];
+});
+
+// NHTSA's complaint categories, in the words people search with ("Civic transmission problems").
+const SYSTEMS: Record<string, string> = {
+  "ENGINE AND ENGINE COOLING": "Engine and cooling",
+  "POWER TRAIN": "Transmission",
+  "ELECTRICAL SYSTEM": "Electrical",
+  "STRUCTURE": "Body",
+  "VISIBILITY": "Windows, wipers and defrost",
+  "VEHICLE SPEED CONTROL": "Acceleration and cruise control",
+  "STEERING": "Steering",
+  "SUSPENSION": "Suspension",
+  "AIR BAGS": "Airbags",
+  "SERVICE BRAKES": "Brakes",
+  "EXTERIOR LIGHTING": "Lights",
+  "INTERIOR LIGHTING": "Interior lights",
+  "WHEELS": "Wheels and hubs",
+  "SEAT BELTS": "Seat belts",
+  "FUEL SYSTEM": "Fuel system",
+  "ELECTRONIC STABILITY CONTROL (ESC)": "Stability control",
+  "SEATS": "Seats",
+  "FORWARD COLLISION AVOIDANCE": "Collision warning and auto braking",
+  "LATCHES/LOCKS/LINKAGES": "Doors, locks and latches",
+  "BACK OVER PREVENTION": "Backup camera",
+  "EQUIPMENT": "Equipment",
+  "LANE DEPARTURE": "Lane assist",
+};
+/** The system a problem belongs to, from its row key ("POWER TRAIN + ENGINE : stall" → "Transmission"). */
+export const systemOf = (nhtsaComponent: string) => {
+  const first = nhtsaComponent.split(" : ")[0].split(" + ")[0].trim();
+  return SYSTEMS[first] ?? first.charAt(0) + first.slice(1).toLowerCase();
+};
 
 export const vehicleName = (e: ModelEntry, year?: number) => `${year ? `${year} ` : ""}${e.make.name} ${e.model.name}`;
 export const carPath = (e: ModelEntry, year?: number) => `/${e.make.slug}/${e.model.slug}${year ? `/${year}` : ""}`;

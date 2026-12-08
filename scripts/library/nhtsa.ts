@@ -12,6 +12,9 @@ import { SEED, type SeedVehicle } from "./vehicles";
 
 const CACHE = path.resolve(".cache/nhtsa");
 const SUBSET = path.join(CACHE, "subset");
+// Recall answers are saved per model and year, so a rerun after an outage picks up where it stopped.
+// Deleted by --refresh-data (see build-library), like the bulk files.
+export const RECALL_CACHE = path.join(CACHE, "recalls");
 const BASE = "https://static.nhtsa.gov/odi/ffdd";
 const FIRST_CHUNK = 2005; // complaints for 2008+ cars start arriving in 2007
 
@@ -193,16 +196,23 @@ export async function fetchRecalls(v: SeedVehicle, year: number): Promise<Recall
   const out = new Map<string, Recall>();
   for (const model of v.nhtsaModels) {
     const url = `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(v.nhtsaMake)}&model=${encodeURIComponent(model)}&modelYear=${year}`;
-    let body: { results?: RecallApiRow[] } | null = null;
-    for (let attempt = 0; attempt < 3 && !body; attempt++) {
+    const cached = path.join(RECALL_CACHE, `${v.nhtsaMake}-${model}-${year}.json`.toLowerCase().replace(/[^a-z0-9.-]+/g, "_"));
+    let body: { results?: RecallApiRow[] } | null = fs.existsSync(cached) ? JSON.parse(fs.readFileSync(cached, "utf8")) : null;
+    // NHTSA's API has short outages (503): wait 5s, 15s, 30s, 60s before giving up.
+    for (let attempt = 0; attempt < 5 && !body; attempt++) {
       try {
         const res = await fetch(url);
         if (res.ok) body = (await res.json()) as { results?: RecallApiRow[] };
         else if (res.status === 400 || res.status === 404) body = { results: [] };
       } catch { /* retry */ }
-      if (!body) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      if (!body && attempt < 4) await new Promise((r) => setTimeout(r, [5, 15, 30, 60][attempt] * 1000));
     }
-    if (!body) throw new Error(`NHTSA recalls API failed for ${model} ${year}`);
+    if (!body) throw new Error(`NHTSA recalls API failed for ${model} ${year} (it may be down; run again later, finished lookups are saved)`);
+    if (!fs.existsSync(cached)) {
+      fs.mkdirSync(RECALL_CACHE, { recursive: true });
+      fs.writeFileSync(cached, JSON.stringify(body));
+      await new Promise((r) => setTimeout(r, 300)); // be gentle with a free public service
+    }
     for (const r of body.results ?? []) {
       out.set(r.NHTSACampaignNumber, {
         campaign: r.NHTSACampaignNumber,

@@ -141,6 +141,158 @@ export const SEED: SeedVehicle[] = [
       { name: "Mk7", start: 2019, end: 2025 },
     ],
   },
+  // Added 6 Dec 2026: the next 20 by NHTSA complaint volume (2008-2020). Generation years from public model histories; spot-check before launch.
+  {
+    make: "Ford", model: "Fusion", slug: "fusion", nhtsaMake: "FORD", nhtsaModels: ["FUSION"],
+    generations: [
+      { name: "1st gen", start: 2006, end: 2012 },
+      { name: "2nd gen", start: 2013, end: 2020 },
+    ],
+  },
+  {
+    make: "Ford", model: "Focus", slug: "focus", nhtsaMake: "FORD", nhtsaModels: ["FOCUS"],
+    generations: [
+      { name: "2nd gen", start: 2008, end: 2011 },
+      { name: "3rd gen", start: 2012, end: 2018 },
+    ],
+  },
+  {
+    make: "Ford", model: "Explorer", slug: "explorer", nhtsaMake: "FORD", nhtsaModels: ["EXPLORER"],
+    generations: [
+      { name: "4th gen", start: 2006, end: 2010 },
+      { name: "5th gen", start: 2011, end: 2019 },
+      { name: "6th gen", start: 2020, end: 2025 },
+    ],
+  },
+  {
+    make: "Ford", model: "Edge", slug: "edge", nhtsaMake: "FORD", nhtsaModels: ["EDGE"],
+    generations: [
+      { name: "1st gen", start: 2007, end: 2014 },
+      { name: "2nd gen", start: 2015, end: 2024 },
+    ],
+  },
+  {
+    make: "Chevrolet", model: "Malibu", slug: "malibu", nhtsaMake: "CHEVROLET", nhtsaModels: ["MALIBU"],
+    generations: [
+      { name: "7th gen", start: 2008, end: 2012 },
+      { name: "8th gen", start: 2013, end: 2015 },
+      { name: "9th gen", start: 2016, end: 2025 },
+    ],
+  },
+  {
+    make: "Chevrolet", model: "Cruze", slug: "cruze", nhtsaMake: "CHEVROLET", nhtsaModels: ["CRUZE"],
+    generations: [
+      { name: "1st gen", start: 2011, end: 2015 },
+      { name: "2nd gen", start: 2016, end: 2019 },
+    ],
+  },
+  {
+    make: "Chevrolet", model: "Tahoe", slug: "tahoe", nhtsaMake: "CHEVROLET", nhtsaModels: ["TAHOE"],
+    generations: [
+      { name: "GMT900", start: 2007, end: 2014 },
+      { name: "K2XX", start: 2015, end: 2020 },
+    ],
+  },
+  {
+    make: "Hyundai", model: "Sonata", slug: "sonata", nhtsaMake: "HYUNDAI", nhtsaModels: ["SONATA"],
+    generations: [
+      { name: "NF", start: 2006, end: 2010 },
+      { name: "YF", start: 2011, end: 2014 },
+      { name: "LF", start: 2015, end: 2019 },
+      { name: "DN8", start: 2020, end: 2025 },
+    ],
+  },
+  {
+    make: "Hyundai", model: "Elantra", slug: "elantra", nhtsaMake: "HYUNDAI", nhtsaModels: ["ELANTRA"],
+    generations: [
+      { name: "HD", start: 2007, end: 2010 },
+      { name: "MD", start: 2011, end: 2016 },
+      { name: "AD", start: 2017, end: 2020 },
+    ],
+  },
+  {
+    make: "Kia", model: "Optima", slug: "optima", nhtsaMake: "KIA", nhtsaModels: ["OPTIMA"],
+    generations: [
+      { name: "2nd gen", start: 2006, end: 2010 },
+      { name: "3rd gen", start: 2011, end: 2015 },
+      { name: "4th gen", start: 2016, end: 2020 },
+    ],
+  },
+  {
+    make: "Kia", model: "Sorento", slug: "sorento", nhtsaMake: "KIA", nhtsaModels: ["SORENTO"],
+    generations: [
+      { name: "1st gen", start: 2003, end: 2010 },
+      { name: "2nd gen", start: 2011, end: 2015 },
+      { name: "3rd gen", start: 2016, end: 2020 },
+    ],
+  },
+  {
+    make: "Nissan", model: "Rogue", slug: "rogue", nhtsaMake: "NISSAN", nhtsaModels: ["ROGUE"],
+    generations: [
+      { name: "1st gen", start: 2008, end: 2013 },
+      { name: "2nd gen", start: 2014, end: 2020 },
+    ],
+  },
+  {
+    make: "Toyota", model: "Prius", slug: "prius", nhtsaMake: "TOYOTA", nhtsaModels: ["PRIUS"],
+    generations: [
+      { name: "2nd gen", start: 2004, end: 2009 },
+      { name: "3rd gen", start: 2010, end: 2015 },
+      { name: "4th gen", start: 2016, end: 2022 },
+    ],
+  },
+  {
+    make: "Toyota", model: "Tacoma", slug: "tacoma", nhtsaMake: "TOYOTA", nhtsaModels: ["TACOMA"],
+    generations: [
+      { name: "2nd gen", start: 2005, end: 2015 },
+      { name: "3rd gen", start: 2016, end: 2023 },
+    ],
+  },
+  {
+    make: "Toyota", model: "Highlander", slug: "highlander", nhtsaMake: "TOYOTA", nhtsaModels: ["HIGHLANDER"],
+    generations: [
+      { name: "2nd gen", start: 2008, end: 2013 },
+      { name: "3rd gen", start: 2014, end: 2019 },
+      { name: "4th gen", start: 2020, end: 2025 },
+    ],
+  },
+  {
+    make: "Honda", model: "Odyssey", slug: "odyssey", nhtsaMake: "HONDA", nhtsaModels: ["ODYSSEY"],
+    generations: [
+      { name: "3rd gen", start: 2005, end: 2010 },
+      { name: "4th gen", start: 2011, end: 2017 },
+      { name: "5th gen", start: 2018, end: 2025 },
+    ],
+  },
+  {
+    make: "Honda", model: "Pilot", slug: "pilot", nhtsaMake: "HONDA", nhtsaModels: ["PILOT"],
+    generations: [
+      { name: "1st gen", start: 2003, end: 2008 },
+      { name: "2nd gen", start: 2009, end: 2015 },
+      { name: "3rd gen", start: 2016, end: 2022 },
+    ],
+  },
+  {
+    make: "Subaru", model: "Forester", slug: "forester", nhtsaMake: "SUBARU", nhtsaModels: ["FORESTER"],
+    generations: [
+      { name: "SG", start: 2003, end: 2008 },
+      { name: "SH", start: 2009, end: 2013 },
+      { name: "SJ", start: 2014, end: 2018 },
+      { name: "SK", start: 2019, end: 2025 },
+    ],
+  },
+  {
+    make: "Jeep", model: "Cherokee", slug: "cherokee", nhtsaMake: "JEEP", nhtsaModels: ["CHEROKEE"],
+    generations: [
+      { name: "KL", start: 2014, end: 2023 },
+    ],
+  },
+  {
+    make: "Dodge", model: "Grand Caravan", slug: "grand-caravan", nhtsaMake: "DODGE", nhtsaModels: ["GRAND CARAVAN"],
+    generations: [
+      { name: "5th gen", start: 2008, end: 2020 },
+    ],
+  },
 ];
 
 export const slugify = (s: string) =>

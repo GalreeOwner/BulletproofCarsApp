@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const d = await load((await params).make);
   if (!d) return {};
   return {
-    title: `${d.make.name} Common Problems by Model and Year`,
+    title: `${d.make.name} Problems by Model and Year`,
     description: `Known problems, recalls and parts to replace for ${d.models.length} ${d.make.name} models, from owner complaints filed with NHTSA.`,
     alternates: { canonical: `/${d.make.slug}` },
   };
