@@ -38,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </p>
             <p className="small">When you buy through store links on Tuunup, we may earn a commission. It never changes which parts we list.</p>
             <nav aria-label="Footer">
+              <Link href="/how-it-works">How it works</Link>
               <Link href="/terms">Terms of use</Link>
               <Link href="/#cars">All cars</Link>
             </nav>

@@ -23,6 +23,9 @@ export const RULES = {
   recallReports: 5, // owner complaints describing the recalled failure that make a recall urgent
 };
 
+// A problem needs this many complaints across the whole generation; fewer is noise unless a recall backs it.
+export const MIN_COMPLAINTS = 5;
+
 const CRASH_IS_CONTEXT = new Set(["AIR BAGS", "SEAT BELTS"]);
 
 type Stats = { complaintCount: number; crashCount: number; fireCount: number; share: number };

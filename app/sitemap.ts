@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: url("/"), lastModified: everything.length ? latest(everything) : undefined },
+    { url: url("/how-it-works") },
     { url: url("/terms") },
     ...out,
   ];

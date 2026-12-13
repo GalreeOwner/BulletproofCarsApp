@@ -4,9 +4,10 @@
 // Everything here is counting. No AI, no guessing.
 
 import { groupOf, IGNORED, type Bulletin, type Complaint, type Recall } from "./nhtsa";
+import { MIN_COMPLAINTS } from "./urgency";
 
 export const TOP_N = 18;
-export const MIN_COMPLAINTS = 5; // across the whole generation; fewer is noise unless a recall backs it
+export { MIN_COMPLAINTS } from "./urgency"; // lives with the other rules so /how-it-works can show it
 const SAMPLE_TEXTS = 18; // owner descriptions sent to Claude per component
 const TEXT_CHARS = 420;
 const MAX_BULLETINS = 12;

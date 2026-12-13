@@ -28,6 +28,7 @@ export async function GET() {
     "",
     "## Other",
     "",
+    `- [How Tuunup ranks problems](${SITE_URL}/how-it-works): sources, generations and the fixed urgency rules`,
     `- [Terms of use](${SITE_URL}/terms)`,
     `- [Sitemap](${SITE_URL}/sitemap.xml)`,
     "",
