@@ -125,6 +125,8 @@ a:hover { color: var(--chalk); }
 .item .part { font: 500 13px/1.4 var(--mono); color: var(--steel); }
 .item .symptom { color: var(--chalk); opacity: 0.88; font-size: 15px; max-width: 62ch; }
 .item .evidence { font: 400 12px/1.6 var(--mono); color: var(--steel); }
+.item .repair { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font: 400 12px/1.6 var(--mono); color: var(--steel); }
+.tag.level-pro_safety { color: var(--chalk); border-color: var(--chalk); }
 .item.done h3, .item.done .symptom { opacity: 0.5; }
 
 /* Recalls box */

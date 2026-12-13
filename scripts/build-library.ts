@@ -28,7 +28,7 @@ import { buildSubset, fetchRecalls, loadSubset, RECALL_CACHE, type Complaint, ty
 import { buildGenerationEvidence, MIN_COMPLAINTS, statsOf } from "./library/evidence";
 import { MODELS, placeholderWording, readWording, wordingRequest, type GenWording, type IssueWording, type ModelKey } from "./library/wording";
 import { causesFireOrCrash, recallUrgency, urgencyOf } from "./library/urgency";
-import { adminClient, saveYear, upsertVehicle, type IssueRow } from "./library/db";
+import { adminClient, saveJobs, saveYear, upsertVehicle, type IssueRow } from "./library/db";
 
 if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -321,6 +321,7 @@ async function main() {
   const previewDir = path.resolve(".cache/preview", o.noAi ? "draft" : o.ai);
   fs.mkdirSync(previewDir, { recursive: true });
   const modelIds = new Map<SeedVehicle, string>();
+  const jobIds = db ? await saveJobs(db) : new Map<string, string>();
   let saved = 0;
 
   for (const j of jobs) {
@@ -336,9 +337,9 @@ async function main() {
     if (db) {
       if (!modelIds.has(j.v)) modelIds.set(j.v, await upsertVehicle(db, j.v));
       for (const [year, list] of rows) {
-        const kept = await saveYear(db, modelIds.get(j.v)!, year, list);
+        const kept = await saveYear(db, modelIds.get(j.v)!, year, list, jobIds);
         saved += list.length;
-        if (kept.length) console.log(`   ${year}: no longer listed but kept (has parts, guides or sources attached): ${kept.join(", ")}`);
+        if (kept.length) console.log(`   ${year}: no longer listed but kept (has parts or sources attached): ${kept.join(", ")}`);
       }
     }
   }

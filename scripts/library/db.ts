@@ -4,6 +4,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { SeedVehicle } from "./vehicles";
 import { slugify } from "./vehicles";
+import { JOBS, matchJob } from "./jobs";
 
 export type IssueRow = {
   year: number;
@@ -58,22 +59,70 @@ export async function upsertVehicle(db: SupabaseClient, v: SeedVehicle): Promise
   return model.id as string;
 }
 
-// Anything hand-made that hangs off an issue. An issue with any of these is never deleted automatically.
-const LINKED = ["issue_parts", "issue_jobs", "issue_sources"] as const;
+/** Writes the repair job catalogue (scripts/library/jobs.ts); returns job ids by slug. */
+export async function saveJobs(db: SupabaseClient): Promise<Map<string, string>> {
+  const saved = await must<{ id: string; slug: string }[]>(
+    db.from("jobs")
+      .upsert(
+        JOBS.map((j) => ({
+          slug: j.slug,
+          title: j.title,
+          difficulty: j.difficulty,
+          time_minutes_low: j.minutes[0],
+          time_minutes_high: j.minutes[1],
+          tools: j.tools,
+          updated_at: new Date().toISOString(),
+        })),
+        { onConflict: "slug" },
+      )
+      .select("id, slug"),
+    "save repair jobs",
+  );
+  return new Map(saved.map((j) => [j.slug, j.id]));
+}
 
 /**
- * Saves one model year's issues. Rows from an earlier run that this run no longer lists
- * (because issues were merged or dropped) are removed, unless parts, repair guides or
+ * Links each issue to the job its part name matches, replacing any earlier link. Worked out
+ * fresh on every save, so a reworded part name always ends up on the right job. Issues no job
+ * recognises are left with no link (the page then shows no rating).
+ */
+export async function linkJobs(db: SupabaseClient, issues: { id: string; part_name: string }[], jobIds: Map<string, string>): Promise<number> {
+  let linked = 0;
+  for (let k = 0; k < issues.length; k += 200) {
+    const chunk = issues.slice(k, k + 200);
+    const { error } = await db.from("issue_jobs").delete().in("issue_id", chunk.map((i) => i.id));
+    if (error) throw new Error(`Supabase: clear job links failed: ${error.message}`);
+    const links = chunk.flatMap((i) => {
+      const jobId = jobIds.get(matchJob(i.part_name)?.slug ?? "");
+      return jobId ? [{ issue_id: i.id, job_id: jobId, sort_order: 0 }] : [];
+    });
+    if (links.length) {
+      const { error: e } = await db.from("issue_jobs").insert(links);
+      if (e) throw new Error(`Supabase: save job links failed: ${e.message}`);
+    }
+    linked += links.length;
+  }
+  return linked;
+}
+
+// Anything hand-made that hangs off an issue. An issue with any of these is never deleted automatically.
+// issue_jobs is not on the list: job links are worked out automatically on every save (linkJobs).
+const LINKED = ["issue_parts", "issue_sources"] as const;
+
+/**
+ * Saves one model year's issues and links each to its repair job. Rows from an earlier run that
+ * this run no longer lists (because issues were merged or dropped) are removed, unless parts or
  * source links have been attached to them by hand. Those are kept and returned for review.
  */
-export async function saveYear(db: SupabaseClient, modelId: string, year: number, rows: IssueRow[]): Promise<string[]> {
+export async function saveYear(db: SupabaseClient, modelId: string, year: number, rows: IssueRow[], jobIds: Map<string, string>): Promise<string[]> {
   if (rows.length) {
-    await must(
+    const saved = await must<{ id: string; part_name: string }[]>(
       db.from("issues")
         .upsert(rows.map((r) => ({ ...r, model_id: modelId, updated_at: new Date().toISOString() })), { onConflict: "model_id,year,nhtsa_component" })
-        .select("id"),
+        .select("id, part_name"),
       `save issues for ${year}`,
     );
+    await linkJobs(db, saved, jobIds);
   }
   const existing = await must<{ id: string; nhtsa_component: string }[]>(
     db.from("issues").select("id, nhtsa_component").eq("model_id", modelId).eq("year", year),

@@ -27,7 +27,12 @@ export type Issue = {
   towed_count: number;
   sort_order: number;
   updated_at: string;
+  /** The repair job its part name matched (scripts/library/jobs.ts), or null when none did. */
+  job: RepairJob | null;
 };
+
+export type Difficulty = "diy_easy" | "diy_moderate" | "professional" | "pro_safety";
+export type RepairJob = { title: string; difficulty: Difficulty; time_minutes_low: number; time_minutes_high: number; tools: string };
 
 /** A model with the years that have a page, and how many issues each year lists. */
 export type ModelEntry = { make: Make; model: Model; years: { year: number; issues: number; recalls: number; reports: number; updated: string }[] };
@@ -92,13 +97,33 @@ export const getGenerations = cache(async (modelId: string): Promise<Generation[
 export const getIssues = cache(async (modelId: string, year: number): Promise<Issue[]> => {
   const { data, error } = await supabase
     .from("issues")
-    .select("id, year, nhtsa_component, title, part_name, symptom, urgency, complaint_count, has_recall, recall_campaigns, tsb_numbers, crash_or_fire, strands_driver, diy_friendly, miles_low, miles_high, towed_count, sort_order, updated_at")
+    .select("id, year, nhtsa_component, title, part_name, symptom, urgency, complaint_count, has_recall, recall_campaigns, tsb_numbers, crash_or_fire, strands_driver, diy_friendly, miles_low, miles_high, towed_count, sort_order, updated_at, issue_jobs(sort_order, jobs(title, difficulty, time_minutes_low, time_minutes_high, tools))")
     .eq("model_id", modelId)
     .eq("year", year)
     .order("sort_order");
   if (error) fail("issues", error.message);
-  return (data ?? []) as Issue[];
+  type Row = Omit<Issue, "job"> & { issue_jobs: { sort_order: number; jobs: RepairJob | null }[] | null };
+  return ((data ?? []) as unknown as Row[]).map(({ issue_jobs, ...i }) => ({
+    ...i,
+    job: [...(issue_jobs ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.jobs ?? null,
+  }));
 });
+
+/** "DIY: easy", "Pro only: safety". The levels are defined in scripts/library/jobs.ts. */
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  diy_easy: "DIY: easy",
+  diy_moderate: "DIY: moderate",
+  professional: "Professional",
+  pro_safety: "Pro only: safety",
+};
+
+/** "15–45 min", "30 min–3 hrs", "1–3 hrs", "15–40 hrs". */
+export function repairTime(lo: number, hi: number): string {
+  const hrs = (m: number) => String(Math.round((m / 60) * 2) / 2);
+  if (hi <= 90) return `${lo}–${hi} min`;
+  if (lo < 60) return `${lo} min–${hrs(hi)} hrs`;
+  return `${hrs(lo)}–${hrs(hi)} hrs`;
+}
 
 /** Every problem row for one model, all years: used to rank years and find the problems shared across them. */
 export const getModelProblems = cache(async (modelId: string) => {

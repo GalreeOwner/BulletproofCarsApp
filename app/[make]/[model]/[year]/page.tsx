@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DoneBox from "./DoneBox";
 import {
-  carPath, findModel, getCatalog, getGenerations, getIssues, miles, MIN_ISSUES_TO_INDEX, systemOf, vehicleName,
+  carPath, DIFFICULTY_LABEL, findModel, getCatalog, getGenerations, getIssues, miles, MIN_ISSUES_TO_INDEX, repairTime, systemOf, vehicleName,
   type Issue, type ModelEntry,
 } from "@/lib/library";
 import { NHTSA_RECALLS_URL, SITE_URL } from "@/lib/site";
@@ -84,6 +84,14 @@ function answers(d: Data) {
     a: `Going by the mileage owners gave when they reported them: ${list(withMiles.map((i) => `${lower(i.title)} usually at ${miles(i.miles_low!)}–${miles(i.miles_high!)} miles`))}.`,
   });
 
+  // "Can I fix my 2016 Civic myself?" Only the problems our job list rates DIY, never a guess.
+  const diy = d.issues.filter((i) => i.complaint_count > 0 && (i.job?.difficulty === "diy_easy" || i.job?.difficulty === "diy_moderate"))
+    .sort((a, b) => b.complaint_count - a.complaint_count).slice(0, 4);
+  if (diy.length) faq.push({
+    q: `Which ${v} problems can you fix yourself?`,
+    a: `Going by our repair difficulty ratings, these are home jobs: ${list(diy.map((i) => `${lower(i.title)} (${DIFFICULTY_LABEL[i.job!.difficulty]}, about ${repairTime(i.job!.time_minutes_low, i.job!.time_minutes_high)})`))}. Each problem on this page shows its rating. Anything marked Pro only: safety involves brakes, steering, airbags, seat belts, high voltage or fuel under pressure, so leave it to a shop.`,
+  });
+
   // "Is the 2016 Civic a good year?" Answered as a comparison of report counts, never a verdict.
   const ranked = [...d.e.years].filter((y) => y.reports > 0).sort((a, b) => b.reports - a.reports);
   const pos = ranked.findIndex((y) => y.year === d.year);
@@ -122,6 +130,15 @@ function Evidence({ i, d }: { i: Issue; d: Data }) {
   return <p className="evidence">{parts.join(" · ")}</p>;
 }
 
+function Repair({ job }: { job: NonNullable<Issue["job"]> }) {
+  return (
+    <p className="repair">
+      <span className={`tag level-${job.difficulty}`}>{DIFFICULTY_LABEL[job.difficulty]}</span>
+      <span>{job.title} · about {repairTime(job.time_minutes_low, job.time_minutes_high)} · {job.tools}</span>
+    </p>
+  );
+}
+
 function IssueItem({ i, d }: { i: Issue; d: Data }) {
   const [cls, label] = BADGE[i.urgency];
   return (
@@ -131,12 +148,12 @@ function IssueItem({ i, d }: { i: Issue; d: Data }) {
         <div className="item-top">
           <span className={`badge ${cls}`}>{label}</span>
           {i.strands_driver && <span className="tag">Can leave you stranded</span>}
-          {i.diy_friendly && <span className="tag">DIY friendly</span>}
         </div>
         <h3>{i.title}</h3>
         <p className="part">{systemOf(i.nhtsa_component)} · {i.part_name}</p>
         <p className="symptom">{i.symptom}</p>
         <Evidence i={i} d={d} />
+        {i.job && <Repair job={i.job} />}
       </div>
     </li>
   );

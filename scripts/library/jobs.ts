@@ -255,9 +255,4 @@ export function matchJob(partName: string): Job | undefined {
   return JOBS.find((j) => j.match.test(part) && !j.not?.test(part));
 }
 
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  diy_easy: "DIY: easy",
-  diy_moderate: "DIY: moderate",
-  professional: "Professional",
-  pro_safety: "Pro only: safety",
-};
+// The labels shown on the site live in lib/library.ts (DIFFICULTY_LABEL).

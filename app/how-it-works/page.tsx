@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NHTSA_RECALLS_URL, SITE_URL } from "@/lib/site";
+import { DIFFICULTY_LABEL } from "@/lib/library";
+import { JOBS } from "@/scripts/library/jobs";
 import { MIN_COMPLAINTS, RULES } from "@/scripts/library/urgency";
 
 // The method page (Sam, 13 Dec 2026). Search engines and AI answer engines trust a source that
 // says where its numbers come from. Every rule below is read from the code that applies it
-// (RULES in scripts/library/urgency.ts), so the page can't drift from what the site does.
-// Only describe what is live: no difficulty ratings or parts here until they ship.
+// (RULES in scripts/library/urgency.ts, JOBS in scripts/library/jobs.ts), so the page can't drift
+// from what the site does. Only describe what is live: no parts here until they ship.
 
 export const metadata: Metadata = {
   title: "How Tuunup Ranks Car Problems",
-  description: "Where Tuunup's car problem data comes from, how problems are grouped by generation, and the fixed rules behind Replace now, Plan for it and Watch it.",
+  description: "Where Tuunup's car problem data comes from, how problems are grouped by generation, the fixed rules behind Replace now, Plan for it and Watch it, and how repair difficulty is rated.",
   alternates: { canonical: "/how-it-works" },
 };
 
@@ -25,6 +27,10 @@ const FAQ = [
   {
     q: "How does Tuunup decide how urgent a problem is?",
     a: `With a fixed formula, never by AI. Replace now: owners report the failure itself causing crashes or fires. Plan for it: it leaves drivers stranded, makes up ${pct(RULES.highShare)} or more of the generation's complaints, or the carmaker issued a service bulletin about it. Watch it: everything else.`,
+  },
+  {
+    q: "How does Tuunup rate how hard a repair is?",
+    a: `Each problem is matched by the part that fails to one of ${JOBS.length} repair jobs we wrote by hand, each rated ${DIFFICULTY_LABEL.diy_easy}, ${DIFFICULTY_LABEL.diy_moderate}, ${DIFFICULTY_LABEL.professional} or ${DIFFICULTY_LABEL.pro_safety}. ${DIFFICULTY_LABEL.pro_safety} covers airbags, seat belts, the brake hydraulics, steering racks and shafts, high voltage and fuel under pressure, where a mistake you can't see shows up in an emergency. A problem we can't match gets no rating rather than a guess.`,
   },
   {
     q: "Does a listed problem mean my car has it?",
@@ -95,11 +101,28 @@ export default function HowItWorksPage() {
           <a href={NHTSA_RECALLS_URL}>nhtsa.gov/recalls</a>.
         </p>
 
+        <h2>How hard is the repair</h2>
+        <p>
+          We wrote {JOBS.length} repair jobs by hand and match each problem to one by the part that fails. Each job has a
+          difficulty, a typical time range and the tools it needs. No AI is involved, and a problem we can&apos;t match gets no
+          rating rather than a guess.
+        </p>
+        <ul>
+          <li><b>{DIFFICULTY_LABEL.diy_easy}:</b> basic hand tools, about an hour, little to go wrong.</li>
+          <li><b>{DIFFICULTY_LABEL.diy_moderate}:</b> jack stands and a fuller toolset, an afternoon. A mistake costs money, rarely safety.</li>
+          <li><b>{DIFFICULTY_LABEL.professional}:</b> a lift, special tools, programming with a scan tool, or opening up the engine or transmission.</li>
+          <li><b>{DIFFICULTY_LABEL.pro_safety}:</b> airbags, seat belts, anything that opens the brake hydraulics (calipers included), steering racks and shafts, high voltage and fuel under pressure. A mistake you can&apos;t see shows up in an emergency, so we say leave it to a shop even where some owners do it themselves.</li>
+        </ul>
+        <p>
+          Times are typical ranges for a car with no seized bolts. A V6 tucked under the windshield takes far longer than a
+          four-cylinder with room around it, so treat them as a guide, not a quote.
+        </p>
+
         <h2>What AI does, and doesn&apos;t do</h2>
         <p>
           AI software reads the owner complaints and writes each problem in plain English, and confirms two facts it reads in
-          them: whether the failure strands drivers, and whether it caused the crash or fire. It never sets urgency, counts
-          anything, or picks parts. The wording can still be wrong, which is one more reason to have a mechanic look.
+          them: whether the failure strands drivers, and whether it caused the crash or fire. It never sets urgency or repair
+          difficulty, counts anything, or picks parts. The wording can still be wrong, which is one more reason to have a mechanic look.
         </p>
 
         <h2>Comparing model years</h2>
