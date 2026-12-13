@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "build-library": "tsx scripts/build-library.ts"
+    "build-library": "tsx scripts/build-library.ts",
+    "check-jobs": "tsx scripts/check-jobs.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
