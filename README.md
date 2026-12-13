@@ -32,7 +32,7 @@ npm run build-library -- --resume --ai sonnet                    # pick up a bat
 ```
 
 Also needs `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` in `.env.local`. Cars and generations
-are listed in `scripts/library/vehicles.ts`. The live site picks up new data within a day, or straight
+are listed in `scripts/library/catalog.ts` (one row per car). The live site picks up new data within a day, or straight
 away on the next deploy.
 
 ## Deploy

@@ -1,7 +1,7 @@
 // Tuunup library builder. Runs on your computer only, never on the live site.
 //
 //   npm run build-library -- --make Honda --model Civic --years 2006-2011
-//   npm run build-library -- --all                      (every seed car, 2008-2020)
+//   npm run build-library -- --all --no-ai              (every car in catalog.ts, 2000-2025: free test run)
 //
 // Claude writes the wording once per GENERATION (years that share a design), and every year
 // of that generation gets the same issue list with its own complaint counts.
@@ -16,6 +16,7 @@
 //   --dry-run         do everything except save to Supabase (writes preview files instead)
 //   --no-ai           skip the Claude step (placeholder wording; implies --dry-run)
 //   --refresh-data    download fresh NHTSA bulk files and recalls first (do this monthly)
+//   --yes             allow a paid run bigger than MAX_UNCONFIRMED generations (Sam approves each one)
 //
 // Needs .env.local with NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ANTHROPIC_API_KEY.
 
@@ -36,7 +37,12 @@ const BATCH_DIR = path.resolve(".cache/batches");
 const lastBatchFile = (ai: ModelKey) => path.join(BATCH_DIR, `last-${ai}.json`);
 const POLL_MS = 30_000;
 
-type Options = { all: boolean; skip?: string; make?: string; model?: string; years?: string; ai: ModelKey; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean };
+type Options = { all: boolean; skip?: string; make?: string; model?: string; years?: string; ai: ModelKey; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean; yes: boolean };
+
+// The catalogue holds about 900 generations, so a bare --all would spend roughly $100. Any paid run
+// bigger than this stops and says what it would cost, unless --yes is given (Sam, 13 Dec 2026).
+const MAX_UNCONFIRMED = 60;
+const ROUGH_COST_PER_GENERATION = 0.12; // Sonnet batch, measured on the 7 Dec 2026 run
 type Job = { v: SeedVehicle; gen: Generation; ev: ReturnType<typeof buildGenerationEvidence>; rowYears: number[]; name: string };
 
 function readOptions(): Options & { resume: boolean } {
@@ -47,7 +53,7 @@ function readOptions(): Options & { resume: boolean } {
   const noAi = flag("no-ai");
   return {
     all: flag("all"), skip: arg("skip"), make: arg("make"), model: arg("model"), years: arg("years"), ai,
-    now: flag("now"), noAi, dryRun: flag("dry-run") || noAi, refresh: flag("refresh-data"), resume: flag("resume"),
+    now: flag("now"), noAi, dryRun: flag("dry-run") || noAi, refresh: flag("refresh-data"), resume: flag("resume"), yes: flag("yes"),
   };
 }
 
@@ -303,6 +309,8 @@ async function main() {
   await buildSubset(o.refresh);
   const jobs = await buildJobs(o);
   if (!jobs.length) { console.log("Nothing to do."); return; }
+  if (claude && !o.resume && !o.yes && jobs.length > MAX_UNCONFIRMED)
+    throw new Error(`This would send ${jobs.length} generations to Claude (roughly ${Math.round(jobs.length * ROUGH_COST_PER_GENERATION)}). Runs over ${MAX_UNCONFIRMED} need --yes. Try --no-ai first to see what it would build for free.`);
 
   const usage: Usage = { input: 0, output: 0 };
   let wording: Map<Job, GenWording>;
