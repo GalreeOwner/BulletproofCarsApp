@@ -117,7 +117,9 @@ export type Effort = "low" | "medium" | "high";
 export function wordingRequest(model: ModelKey, vehicle: string, ev: GenEvidence, effort: Effort = "medium"): Anthropic.MessageCreateParamsNonStreaming {
   return {
     model: MODELS[model].id,
-    max_tokens: 64000, // Haiku can think for 30,000 tokens before it answers; a cut-off answer is wasted money
+    // Haiku can think for 60,000+ tokens on a big truck or van (18 of 774 hit 64,000 on 15 Dec 2026).
+    // A cut-off answer is wasted money, so allow the model's full 128,000; only what is used is billed.
+    max_tokens: 128000,
     output_config: { effort, format: { type: FORMAT.type, schema: FORMAT.schema } },
     system: SYSTEM,
     messages: [{ role: "user", content: render(vehicle, ev) }],

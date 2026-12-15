@@ -74,7 +74,7 @@ export const JOBS: Job[] = [
   // --- Brakes -----------------------------------------------------------------------------
   job("floor-mat", "Secure or replace the floor mat (pedal entrapment)", "diy_easy", [5, 15], "none", /floor mat/),
   job("wheel-speed-sensor", "Replace a wheel speed sensor", "diy_easy", [20, 60], HAND, /wheel speed sensor|abs sensor|encoder ring|tone ring/),
-  job("abs-unit", "Replace the ABS / stability control unit", "pro_safety", [120, 300], `${DEALER}, brake bleeding`, /\babs\b|anti-?lock|\bhecu\b|hydraulic (electronic )?control unit|modulator|brake.*actuator|brake control (module|unit|system)|electronic brake|\besc\b|\bvsa\b|stability control|booster pump/),
+  job("abs-unit", "Replace the ABS / stability control unit", "pro_safety", [120, 300], `${DEALER}, brake bleeding`, /\babs\b|anti-?lock|\bhecu\b|hydraulic (electronic )?control unit|modulator|brake.*actuator|brake control (module|unit|system)|electronic brake|\besc\b|\bvsa\b|stability control|booster pump|skid control|\bvsc\b|yaw rate|integrated brake system/),
   job("brake-master", "Replace the brake master cylinder", "pro_safety", [90, 180], BLEED, /master cylinder/, /clutch/),
   job("brake-booster", "Replace the brake booster", "pro_safety", [120, 300], BLEED, /brake booster|booster|brake (vacuum|power) assist|power assist vacuum/),
   job("brake-vacuum-pump", "Replace the brake vacuum pump", "professional", [90, 240], SHOP, /vacuum pump/),
@@ -87,14 +87,14 @@ export const JOBS: Job[] = [
   job("brake-pads-rotors", "Replace brake pads and rotors", "diy_moderate", [60, 150], JACK, /brake pad|\bpads\b|rotor/),
 
   // --- Steering ---------------------------------------------------------------------------
-  job("steering-damper", "Replace the steering damper and track bar", "diy_moderate", [60, 180], JACK, /steering damper|track bar|death wobble/),
+  job("steering-damper", "Replace the steering damper and track bar", "diy_moderate", [60, 180], JACK, /steering damper|steering stabili[sz]er|track bar|death wobble/),
   job("steering-coupler", "Replace the steering column coupler", "professional", [60, 180], SHOP, /flexible coupling|coupler|steering (column )?coupling/),
   job("steering-lock", "Replace the electronic steering column lock", "professional", [60, 120], DEALER, /steering (column )?lock/),
   job("steering-shaft", "Replace the steering intermediate shaft", "pro_safety", [60, 150], JACK, /steering.*shaft|intermediate steering shaft/),
   job("power-steering-pump", "Replace the power steering pump", "diy_moderate", [90, 180], JACK, /power steering pump|hydraulic electric power steering/),
   job("power-steering-hose", "Replace a power steering hose", "diy_moderate", [60, 150], JACK, /power steering (line|hose|fluid)/),
-  job("tie-rod", "Replace a tie rod end", "diy_moderate", [60, 120], `${JACK}, then an alignment`, /tie rod/, /rear/),
-  job("steering-rack", "Replace the power steering rack", "pro_safety", [180, 420], `${SHOP}, then an alignment`, /steering (rack|gear)|rack and pinion|\bepas\b|\beps\b|\bmdps\b|power steering|steering (assist|torque|motor|module|control|system|column)|torque sensor|steering wheel/, /leather|wrap|peel|stitch|heated|wheel (cover|trim)/),
+  job("tie-rod", "Replace a tie rod end", "diy_moderate", [60, 120], `${JACK}, then an alignment`, /tie rod|drag link/, /rear|wiper/),
+  job("steering-rack", "Replace the power steering rack", "pro_safety", [180, 420], `${SHOP}, then an alignment`, /steering (rack|gear|pinion)|rack and pinion|pinion and rack|\bepas\b|\beps\b|\bmdps\b|power steering|steering (assist|torque|motor|module|control|system|column)|torque sensor|steering wheel/, /leather|wrap|peel|stitch|heated|wheel (cover|trim)/),
 
   // --- Fuel (fuel under pressure is pro_safety) ----------------------------------------------
   job("fuel-pump-relay", "Replace the fuel pump relay or fuse", "diy_easy", [10, 30], HAND, /fuel pump (relay|fuse)/),
@@ -104,7 +104,7 @@ export const JOBS: Job[] = [
   job("fuel-filler", "Replace the fuel filler neck or EVAP parts", "diy_moderate", [60, 180], JACK, /filler|fill (tube|neck|pipe|system)|\bevap|vapou?r|charcoal|canister|tank vent|fuel cap|gas cap/, /evaporator/),
   job("fuel-pressure-sensor", "Replace the fuel pressure sensor", "diy_moderate", [30, 90], HAND, /fuel pressure sensor/),
   job("fuel-lines", "Replace a leaking fuel line", "pro_safety", [60, 180], SHOP, /fuel (hose|line|pipe|leak)|fuel (supply|delivery|feed|return) (line|pipe|hose|tube)/),
-  job("fuel-pump", "Replace the in-tank fuel pump", "professional", [90, 240], SHOP, /fuel pump|fuel (level )?sender|sending unit|fuel tank|fuel (pump |delivery )?module|fuel gauge/),
+  job("fuel-pump", "Replace the in-tank fuel pump", "professional", [90, 240], SHOP, /fuel pump|fuel (lift|delivery|transfer) pump|lift pump|fuel level sensor|fuel (level )?sender|sending unit|fuel tank|fuel (pump |delivery )?module|fuel gauge/),
 
   // --- Engine internals (professional) ------------------------------------------------------
   job("oil-dilution", "Software update for fuel-diluted oil", "professional", [60, 120], DEALER, /fuel[- ]diluted|oil dilution|oil contaminated with fuel|fuel in (the )?oil/),
@@ -114,13 +114,13 @@ export const JOBS: Job[] = [
   job("engine-bearings", "Replace the engine (bearing failure)", "professional", [900, 2400], SHOP, /bearing|connecting rod|crankshaft|short block|long block|engine block|engine internals|seize|engine replacement/, /wheel|carrier|crankshaft position|crankshaft sensor|support/),
   job("piston-rings", "Repair oil burning (piston rings)", "professional", [900, 2400], SHOP, /piston|\brings\b|oil consumption|burns oil/, /caliper/),
   job("timing-chain", "Replace the timing chain or belt", "professional", [360, 900], SHOP, /timing (chain|belt|cover)|chain tensioner|balance shaft/),
-  job("cam-phaser", "Replace the cam phasers (variable valve timing)", "professional", [300, 720], SHOP, /phaser|\bvct\b|\bvvt|\bvtc\b|variable valve|camshaft gear|cam carrier|camshaft/, /position|sensor/),
+  job("cam-phaser", "Replace the cam phasers (variable valve timing)", "professional", [300, 720], SHOP, /phaser|\bvct\b|\bvvt|\bvtc\b|variable valve|camshaft gear|cam carrier|camshaft|vanos/, /position|sensor/),
   job("trans-cooler-line", "Replace a transmission cooler line", "diy_moderate", [60, 150], JACK, /(transmission|fluid) (oil )?cooler|cooler (line|hose)/),
   job("oil-cooler", "Replace the oil cooler or oil filter housing", "diy_moderate", [120, 300], JACK, /oil cooler|oil filter (housing|adapter)/),
   job("oil-pan", "Fix an oil leak (oil pan or valve cover gasket)", "diy_moderate", [60, 300], JACK, /oil pan|oil leak|rear main seal|valve cover/),
   job("oil-pump", "Replace the engine oil pump", "professional", [300, 720], SHOP, /oil pump/, /transmission/),
   job("engine-mount", "Replace an engine or transmission mount", "diy_moderate", [60, 180], JACK, /engine (and \w+ )?mounts?|motor mount|transmission mount/),
-  job("turbo", "Replace the turbocharger", "professional", [300, 720], SHOP, /turbocharger|wastegate|supercharger|turbo (oil|line|pipe|hose)/),
+  job("turbo", "Replace the turbocharger", "professional", [300, 720], SHOP, /turbocharger|wastegate|supercharger|turbo (oil|line|pipe|hose|boost)|charge air cooler|intercooler/, /spark plug|radiator/),
   job("drive-belt", "Replace the serpentine belt, tensioner or idler", "diy_easy", [20, 60], HAND, /serpentine|drive belt|belt tensioner|idler pulley|accessory belt/),
   job("pcv", "Replace the PCV valve", "diy_easy", [15, 45], HAND, /\bpcv\b|crankcase vent|oil separator/),
 
@@ -189,15 +189,16 @@ export const JOBS: Job[] = [
   job("headlight-ballast", "Replace the HID headlight ballast", "diy_moderate", [30, 120], HAND, /ballast/),
   job("headlight-bulb", "Replace a headlight bulb", "diy_easy", [10, 45], HAND, /(head ?lamp|head ?light|low beam|high beam|\bhid\b|xenon|fog).*bulb/),
   job("lamp-wiring", "Repair a melted lamp connector or socket", "diy_moderate", [30, 120], `${HAND}, crimp connectors`, /(lamp|light|beam|bulb).*(connector|socket|wiring|harness|pigtail)|(connector|socket).*(lamp|light|bulb)/),
-  job("tail-lamp", "Replace or reseal a tail lamp or brake lamp", "diy_easy", [15, 60], HAND, /tail ?(lamp|light)|rear (combination )?lamp|brake (lamp|light)|stop lamp|chmsl|high[- ]mount|turn signal|marker|license (plate )?lamp|reverse lamp|backup lamp|\bbulbs?\b|led board/, /switch/),
-  job("lighting-switch", "Replace the headlight or turn signal switch", "diy_moderate", [30, 90], HAND, /headlight switch|multifunction|turn signal switch|combination switch|light switch|dimmer|auto switch/, /camera|radar/),
+  job("tail-lamp", "Replace or reseal a tail lamp or brake lamp", "diy_easy", [15, 60], HAND, /tail ?(lamp|light)|rear (combination )?lamp|brake (lamp|light)|stop lamp|chmsl|high[- ]mount|turn signal|marker|license (plate )?lamp|reverse (lamp|light)s?|back-?up (lamp|light)s?|\bbulbs?\b|led board/, /switch|camera/),
+  job("horn", "Replace the horn or horn relay", "diy_easy", [20, 60], HAND, /\bhorns?\b/, /pad|yoke|steering|airbag/),
+  job("lighting-switch", "Replace the headlight or turn signal switch", "diy_moderate", [30, 90], HAND, /headlight switch|multifunction|turn signal switch|combination switch|light switch|dimmer|auto switch|hazard (warning )?switch/, /camera|radar/),
   job("headlight-assembly", "Replace the headlight assembly", "diy_moderate", [30, 180], HAND, /head ?lamp|head ?light|projector|reflector|daytime running|\bdrl\b|low beam|high beam/),
   job("interior-lights", "Repair interior lights", "diy_easy", [10, 45], HAND, /dome|interior (light|lamp)|map light|overhead console|courtesy|illumination/),
 
   // --- Driver assistance, keys, screens -----------------------------------------------------------
   job("rear-camera", "Repair the backup camera", "diy_moderate", [30, 120], HAND, /rear ?view camera|backup camera|back-up camera|rear camera|reverse camera|camera (software|cable)/),
   job("adas-calibration", "Repair or recalibrate driver-assist sensors", "professional", [60, 180], "dealer or ADAS calibration shop", /camera|radar|collision|emergency braking|lane (keep|depart)|adaptive cruise|sensing|driver assist|blind spot|parking (sensor|assist)|pre-?collision|eyesight|steering angle sensor|lane tracing|blind zone|ready alert/),
-  job("ignition-switch", "Repair the ignition switch or keyless start", "professional", [60, 180], DEALER, /ignition (switch|lock|cylinder|node|key)|wireless ignition|keyless|push[- ]button|immobili[sz]er|key fob|smart key|start button|ignition and shift/),
+  job("ignition-switch", "Repair the ignition switch or keyless start", "professional", [60, 180], DEALER, /ignition (switch|lock|cylinder|node|key)|wireless ignition|keyless|push[- ]button|immobili[sz]er|passlock|theft[- ]deterrent|key fob|smart key|start button|ignition and shift/),
   job("instrument-cluster", "Repair or replace the instrument cluster", "professional", [60, 180], DEALER, /instrument (cluster|panel cluster)|gauge cluster|combination meter|speedometer|\bcluster\b|odometer|gauges?\b|gear position indicator/),
   job("infotainment", "Repair the radio or infotainment system", "professional", [30, 120], DEALER, /radio|infotainment|head unit|display|navigation|touch ?screen|\bsync\b|uconnect|bluetooth|audio|speaker|telematics|onstar|antenna/, /paint/),
   job("fuse-relay", "Replace a fuse or relay", "diy_easy", [5, 30], HAND, /\bfuses?\b|\brelays?\b|fuse plate/),
@@ -212,7 +213,7 @@ export const JOBS: Job[] = [
   job("door-handle", "Replace a door handle", "diy_moderate", [30, 120], TRIM, /handle/),
   job("window-regulator", "Replace a window regulator, motor or switch", "diy_moderate", [60, 150], TRIM, /window (regulator|motor|switch|track)|regulator|power window/),
   job("tailgate", "Repair the tailgate or liftgate", "diy_moderate", [30, 120], HAND, /tailgate|liftgate|hatch|trunk|deck ?lid/, /glass|seal/),
-  job("sunroof", "Repair the sunroof", "professional", [60, 240], SHOP, /sunroof|moon ?roof|panoramic|roof glass|vista roof/),
+  job("sunroof", "Repair the sunroof", "professional", [60, 240], SHOP, /sunroof|moon ?roof|panoramic|roof glass|vista roof|sky ?slider|power roof/),
   job("wiper-linkage", "Replace the wiper linkage or motor", "diy_moderate", [60, 120], HAND, /wiper/),
   job("washer", "Repair the windshield washer", "diy_easy", [15, 60], HAND, /washer/),
   job("sun-visor", "Replace a sun visor", "diy_easy", [10, 30], HAND, /visor/),
@@ -238,7 +239,7 @@ export const JOBS: Job[] = [
   job("exhaust", "Repair an exhaust leak", "diy_moderate", [60, 180], JACK, /exhaust|muffler|manifold|flex pipe|resonator|heat exchanger/),
 
   // --- Last resort: vague electrical and engine problems ---------------------------------------------
-  job("body-control", "Body control module repair or programming", "professional", [60, 180], DEALER, /body control|\bbcm\b|gateway|can bus|control modules?|module (software|programming)|software|electronic control|electronic module/),
+  job("body-control", "Body control module repair or programming", "professional", [60, 180], DEALER, /body control|\bbcm\b|central timer|\bctm\b|gateway|can bus|control modules?|module (software|programming)|software|electronic control|electronic module/),
   job("wiring", "Trace and repair a wiring fault", "professional", [60, 480], `${SCAN}, wiring diagrams`, /wiring|harness|connector|wires?\b|electrical|short circuit|electronics/),
   job("engine-diagnosis", "Diagnose stalling or power loss", "professional", [60, 180], SCAN, /stall|power loss|loses power|unintended acceleration|engine|power ?train|drivetrain|cruise control|speed control|fuel system/),
 ];
