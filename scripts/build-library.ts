@@ -9,7 +9,10 @@
 // the hour (up to 24h). Leave the window open; if it closes, run again with --resume.
 //
 // Options:
-//   --ai opus|sonnet  which Claude model writes the wording (default opus)
+//   --ai opus|sonnet|haiku  which Claude model writes the wording (default opus)
+//   --excerpts 9      owner excerpts sent per component (default 18; fewer = cheaper)
+//   --effort low|medium|high  how hard Claude thinks (default medium; thinking is billed as output)
+//   --count-tokens    free: measure each request's size and print what the run would cost, send nothing
 //   --skip civic,camry  with --all: leave these cars out (by URL name)
 //   --now             skip the batch service: full price, answers right away
 //   --resume          pick up the last batch after the window was closed (add --ai sonnet for a Sonnet batch)
@@ -25,8 +28,8 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { SEED, SEED_YEARS, findSeed, type Generation, type SeedVehicle } from "./library/vehicles";
 import { buildSubset, fetchRecalls, loadSubset, RECALL_CACHE, type Complaint, type Recall } from "./library/nhtsa";
-import { buildGenerationEvidence, MIN_COMPLAINTS, statsOf } from "./library/evidence";
-import { MODELS, placeholderWording, readWording, wordingRequest, type GenWording, type IssueWording, type ModelKey } from "./library/wording";
+import { buildGenerationEvidence, MIN_COMPLAINTS, SAMPLE_TEXTS, statsOf } from "./library/evidence";
+import { costOf, MODELS, placeholderWording, readWording, wordingRequest, type Effort, type GenWording, type IssueWording, type ModelKey } from "./library/wording";
 import { causesFireOrCrash, recallUrgency, urgencyOf } from "./library/urgency";
 import { adminClient, saveJobs, saveYear, upsertVehicle, type IssueRow } from "./library/db";
 
@@ -37,12 +40,14 @@ const BATCH_DIR = path.resolve(".cache/batches");
 const lastBatchFile = (ai: ModelKey) => path.join(BATCH_DIR, `last-${ai}.json`);
 const POLL_MS = 30_000;
 
-type Options = { all: boolean; skip?: string; make?: string; model?: string; years?: string; ai: ModelKey; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean; yes: boolean };
+type Options = { all: boolean; skip?: string; make?: string; model?: string; years?: string; ai: ModelKey; excerpts: number; effort: Effort; countOnly: boolean; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean; yes: boolean };
 
 // The catalogue holds about 900 generations, so a bare --all would spend roughly $100. Any paid run
 // bigger than this stops and says what it would cost, unless --yes is given (Sam, 13 Dec 2026).
 const MAX_UNCONFIRMED = 60;
-const ROUGH_COST_PER_GENERATION = 0.12; // Sonnet batch, measured on the 7 Dec 2026 run
+// Batch price per generation, measured: Sonnet on the 7 Dec 2026 run; Haiku at high effort in the
+// Stage 3 tests (15 Dec 2026), about 50,000 output tokens of thinking and answer each. Opus is a guess.
+const ROUGH_COST_PER_GENERATION: Record<ModelKey, number> = { opus: 0.25, sonnet: 0.12, haiku: 0.025 };
 type Job = { v: SeedVehicle; gen: Generation; ev: ReturnType<typeof buildGenerationEvidence>; rowYears: number[]; name: string };
 
 function readOptions(): Options & { resume: boolean } {
@@ -51,8 +56,12 @@ function readOptions(): Options & { resume: boolean } {
   const ai = (arg("ai") ?? "opus") as ModelKey;
   if (!MODELS[ai]) throw new Error(`--ai must be ${Object.keys(MODELS).join(" or ")}`);
   const noAi = flag("no-ai");
+  const excerpts = Number(arg("excerpts") ?? SAMPLE_TEXTS);
+  if (!Number.isInteger(excerpts) || excerpts < 3 || excerpts > 30) throw new Error("--excerpts must be a whole number from 3 to 30");
+  const effort = (arg("effort") ?? "medium") as Effort;
+  if (!["low", "medium", "high"].includes(effort)) throw new Error("--effort must be low, medium or high");
   return {
-    all: flag("all"), skip: arg("skip"), make: arg("make"), model: arg("model"), years: arg("years"), ai,
+    all: flag("all"), skip: arg("skip"), make: arg("make"), model: arg("model"), years: arg("years"), ai, excerpts, effort, countOnly: flag("count-tokens"),
     now: flag("now"), noAi, dryRun: flag("dry-run") || noAi, refresh: flag("refresh-data"), resume: flag("resume"), yes: flag("yes"),
   };
 }
@@ -88,7 +97,7 @@ async function buildJobs(o: Options): Promise<Job[]> {
       if (!rowYears.length) continue;
       const recallsByYear = new Map<number, Recall[]>();
       for (const y of genYears) recallsByYear.set(y, await fetchRecalls(v, y));
-      const ev = buildGenerationEvidence(gen.name, genYears, data.complaints, data.bulletins, recallsByYear);
+      const ev = buildGenerationEvidence(gen.name, genYears, data.complaints, data.bulletins, recallsByYear, o.excerpts);
       const name = `${v.make} ${v.model} ${gen.name} (${gen.start}-${gen.end})`;
       if (!ev.candidates.length && !ev.recalls.length) { console.log(`${name}: not enough evidence, skipped`); continue; }
       jobs.push({ v, gen, ev, rowYears, name });
@@ -99,15 +108,40 @@ async function buildJobs(o: Options): Promise<Job[]> {
 
 // ─── Claude ─────────────────────────────────────────────────────────────────
 
-type Usage = { input: number; output: number };
+type Usage = { input: number; output: number; cost: number; requests: number };
 
-async function wordInstant(claude: Anthropic, ai: ModelKey, jobs: Job[], usage: Usage) {
+function addUsage(usage: Usage, o: Options, u: { input_tokens: number; output_tokens: number }) {
+  usage.input += u.input_tokens;
+  usage.output += u.output_tokens;
+  usage.cost += costOf(o.ai, u.input_tokens, u.output_tokens, !o.now);
+  usage.requests++;
+}
+
+/** Free: asks Claude how big each request is, without sending it, and prices the run. */
+async function countTokens(claude: Anthropic, o: Options, jobs: Job[]) {
+  const sizes: number[] = [];
+  for (const j of jobs) {
+    const { model, system, messages, output_config } = wordingRequest(o.ai, j.name, j.ev, o.effort);
+    const n = (await claude.messages.countTokens({ model, system, messages, output_config })).input_tokens;
+    sizes.push(n);
+    console.log(`  ${String(n).padStart(7)} tokens  ${j.name}`);
+  }
+  const m = MODELS[o.ai];
+  const over = m.long ? sizes.filter((n) => n > m.long!.over).length : 0;
+  const total = sizes.reduce((a, b) => a + b, 0);
+  console.log(`\n${jobs.length} requests, ${total.toLocaleString()} input tokens (average ${Math.round(total / jobs.length).toLocaleString()}, largest ${Math.max(...sizes).toLocaleString()}).`);
+  if (over) console.log(`${over} of them are over ${m.long!.over.toLocaleString()} tokens, so they pay ${m.id}'s higher price.`);
+  const inputCost = sizes.reduce((a, n) => a + costOf(o.ai, n, 0, true), 0);
+  console.log(`Input alone, batch price on ${m.id}: about $${inputCost.toFixed(2)}. Output (the answers and thinking) comes on top; a paid test run measures it.`);
+}
+
+async function wordInstant(claude: Anthropic, o: Options, jobs: Job[], usage: Usage) {
   const out = new Map<Job, GenWording>();
   for (const j of jobs) {
     console.log(`asking Claude: ${j.name}`);
-    const msg = await claude.messages.create(wordingRequest(ai, j.name, j.ev));
-    usage.input += msg.usage.input_tokens;
-    usage.output += msg.usage.output_tokens;
+    // Streamed: the library refuses a long answer sent any other way outside batch mode.
+    const msg = await claude.messages.stream(wordingRequest(o.ai, j.name, j.ev, o.effort)).finalMessage();
+    addUsage(usage, o, msg.usage);
     out.set(j, readWording(msg, j.name, j.ev));
   }
   return out;
@@ -117,7 +151,7 @@ async function wordBatch(claude: Anthropic, o: Options, jobs: Job[], usage: Usag
   let id = resumeId;
   if (!id) {
     const batch = await claude.messages.batches.create({
-      requests: jobs.map((j, i) => ({ custom_id: `job-${i}`, params: wordingRequest(o.ai, j.name, j.ev) })),
+      requests: jobs.map((j, i) => ({ custom_id: `job-${i}`, params: wordingRequest(o.ai, j.name, j.ev, o.effort) })),
     });
     id = batch.id;
     fs.mkdirSync(BATCH_DIR, { recursive: true });
@@ -141,8 +175,7 @@ async function wordBatch(claude: Anthropic, o: Options, jobs: Job[], usage: Usag
     const j = jobs[Number(r.custom_id.replace("job-", ""))];
     if (!j) continue;
     if (r.result.type !== "succeeded") { console.log(`  ${j.name}: ${r.result.type}, skipped (run that car again later)`); continue; }
-    usage.input += r.result.message.usage.input_tokens;
-    usage.output += r.result.message.usage.output_tokens;
+    addUsage(usage, o, r.result.message.usage);
     try { out.set(j, readWording(r.result.message, j.name, j.ev)); }
     catch (e) { console.log(`  ${j.name}: ${e instanceof Error ? e.message : e}, skipped`); }
   }
@@ -299,7 +332,7 @@ async function main() {
     if (!fs.existsSync(file)) throw new Error(`No ${o.ai} batch to resume.`);
     const last = JSON.parse(fs.readFileSync(file, "utf8"));
     resumeId = last.id;
-    o = { ...last.options, resume: true };
+    o = { excerpts: SAMPLE_TEXTS, effort: "medium", ...last.options, countOnly: false, resume: true }; // older batches saved fewer options
   }
   if (!o.noAi && !process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is missing from .env.local (or use --no-ai for a test run)");
   const claude = o.noAi ? null : new Anthropic();
@@ -309,16 +342,19 @@ async function main() {
   await buildSubset(o.refresh);
   const jobs = await buildJobs(o);
   if (!jobs.length) { console.log("Nothing to do."); return; }
+  if (claude && o.countOnly) { await countTokens(claude, o, jobs); return; }
   if (claude && !o.resume && !o.yes && jobs.length > MAX_UNCONFIRMED)
-    throw new Error(`This would send ${jobs.length} generations to Claude (roughly ${Math.round(jobs.length * ROUGH_COST_PER_GENERATION)}). Runs over ${MAX_UNCONFIRMED} need --yes. Try --no-ai first to see what it would build for free.`);
+    throw new Error(`This would send ${jobs.length} generations to Claude (roughly $${Math.round(jobs.length * ROUGH_COST_PER_GENERATION[o.ai])} on ${o.ai}). Runs over ${MAX_UNCONFIRMED} need --yes. Try --no-ai first to see what it would build for free.`);
 
-  const usage: Usage = { input: 0, output: 0 };
+  const usage: Usage = { input: 0, output: 0, cost: 0, requests: 0 };
   let wording: Map<Job, GenWording>;
   if (!claude) wording = new Map(jobs.map((j) => [j, placeholderWording(j.ev)]));
-  else if (o.now) wording = await wordInstant(claude, o.ai, jobs, usage);
+  else if (o.now) wording = await wordInstant(claude, o, jobs, usage);
   else wording = await wordBatch(claude, o, jobs, usage, resumeId);
 
-  const previewDir = path.resolve(".cache/preview", o.noAi ? "draft" : o.ai);
+  // Each setting gets its own folder, so test runs can be compared side by side.
+  const variant = [o.ai, o.excerpts !== SAMPLE_TEXTS ? `x${o.excerpts}` : "", o.effort !== "medium" ? o.effort : ""].filter(Boolean).join("-");
+  const previewDir = path.resolve(".cache/preview", o.noAi ? "draft" : variant);
   fs.mkdirSync(previewDir, { recursive: true });
   const modelIds = new Map<SeedVehicle, string>();
   const jobIds = db ? await saveJobs(db) : new Map<string, string>();
@@ -347,9 +383,8 @@ async function main() {
   console.log(`\nDone. ${o.dryRun ? `Dry run: nothing saved. Previews in ${path.relative(process.cwd(), previewDir)}` : `${saved} rows saved to Supabase.`}`);
   if (claude) {
     const m = MODELS[o.ai];
-    const rate = o.now ? 1 : 0.5;
-    const cost = ((usage.input * m.in + usage.output * m.out) / 1_000_000) * rate;
-    console.log(`Claude (${m.id}${o.now ? "" : ", batch"}): ${usage.input.toLocaleString()} input + ${usage.output.toLocaleString()} output tokens, about $${cost.toFixed(2)}.`);
+    const per = usage.requests ? usage.cost / usage.requests : 0;
+    console.log(`Claude (${m.id}${o.now ? "" : ", batch"}, ${o.excerpts} excerpts, ${o.effort} effort): ${usage.input.toLocaleString()} input + ${usage.output.toLocaleString()} output tokens, about $${usage.cost.toFixed(2)} ($${per.toFixed(4)} per generation${o.now ? "; batch would be half" : ""}).`);
   }
 }
 

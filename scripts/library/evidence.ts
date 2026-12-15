@@ -8,7 +8,7 @@ import { MIN_COMPLAINTS } from "./urgency";
 
 export const TOP_N = 18;
 export { MIN_COMPLAINTS } from "./urgency"; // lives with the other rules so /how-it-works can show it
-const SAMPLE_TEXTS = 18; // owner descriptions sent to Claude per component
+export const SAMPLE_TEXTS = 18; // owner descriptions sent to Claude per component (--excerpts changes it)
 const TEXT_CHARS = 420;
 const MAX_BULLETINS = 12;
 
@@ -84,6 +84,7 @@ export function buildGenerationEvidence(
   complaints: Complaint[],
   bulletins: Bulletin[],
   recallsByYear: Map<number, Recall[]>,
+  sampleTexts = SAMPLE_TEXTS,
 ): GenEvidence & { complaintsByComponent: Map<string, Complaint[]> } {
   const inGen = new Set(years);
   const groups = new Map<string, Complaint[]>();
@@ -142,7 +143,7 @@ export function buildGenerationEvidence(
       milesHigh: s.milesHigh,
       milesReported: s.milesReported,
       bulletins: (bulletinsBy.get(g) ?? []).sort((a, b) => rankBulletin(a) - rankBulletin(b)).slice(0, MAX_BULLETINS),
-      samples: spread(withText, SAMPLE_TEXTS).map((c) => {
+      samples: spread(withText, sampleTexts).map((c) => {
         const head = [String(c.year), c.miles ? `${c.miles.toLocaleString("en-US")} mi` : "", c.towed ? "towed" : "", c.crash ? "crash" : "", c.fire ? "fire" : ""].filter(Boolean).join(", ");
         return `[${head}] ${c.text.slice(0, TEXT_CHARS)}`;
       }),

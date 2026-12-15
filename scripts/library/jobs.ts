@@ -94,7 +94,7 @@ export const JOBS: Job[] = [
   job("power-steering-pump", "Replace the power steering pump", "diy_moderate", [90, 180], JACK, /power steering pump|hydraulic electric power steering/),
   job("power-steering-hose", "Replace a power steering hose", "diy_moderate", [60, 150], JACK, /power steering (line|hose|fluid)/),
   job("tie-rod", "Replace a tie rod end", "diy_moderate", [60, 120], `${JACK}, then an alignment`, /tie rod/, /rear/),
-  job("steering-rack", "Replace the power steering rack", "pro_safety", [180, 420], `${SHOP}, then an alignment`, /steering (rack|gear)|rack and pinion|\bepas\b|\beps\b|\bmdps\b|power steering|steering (assist|torque|motor|module|control|system|column)|torque sensor|steering wheel/),
+  job("steering-rack", "Replace the power steering rack", "pro_safety", [180, 420], `${SHOP}, then an alignment`, /steering (rack|gear)|rack and pinion|\bepas\b|\beps\b|\bmdps\b|power steering|steering (assist|torque|motor|module|control|system|column)|torque sensor|steering wheel/, /leather|wrap|peel|stitch|heated|wheel (cover|trim)/),
 
   // --- Fuel (fuel under pressure is pro_safety) ----------------------------------------------
   job("fuel-pump-relay", "Replace the fuel pump relay or fuse", "diy_easy", [10, 30], HAND, /fuel pump (relay|fuse)/),
@@ -165,7 +165,7 @@ export const JOBS: Job[] = [
   job("shifter", "Repair or replace the gear shifter", "professional", [60, 180], SCAN, /shifter|shift (lever|knob|module|interlock|lock|button)|park position|gear selector|gear shift|park (logic|mechanism|lock)/),
   job("manual-clutch", "Replace the clutch", "professional", [360, 720], SHOP, /clutch|flywheel|synchroni[sz]er|manual transmission/, /compressor|\ba\/?c\b/),
   job("awd-coupling", "Repair the AWD or 4WD system", "professional", [120, 480], SHOP, /\bawd\b|\b4wd\b|four[- ]wheel drive|all[- ]wheel drive|axle disconnect|wheel end actuator|differential|rear drive unit|coupling/),
-  job("transmission", "Rebuild or replace the transmission", "professional", [600, 1440], SHOP, /transmission|transaxle|gearbox|[0-9]+-speed|automatic/, /wiper|braking|radar|cruise|camera|hitch/),
+  job("transmission", "Rebuild or replace the transmission", "professional", [600, 1440], SHOP, /transmission|transaxle|gearbox|[0-9]+-speed|\bautomatic\b(?! (high|head|light|lamp|climate|temperature|emergency|braking|door|liftgate|wiper|seat|park))/, /wiper|braking|radar|cruise|camera|hitch/),
   job("driveshaft", "Replace the driveshaft or universal joints", "diy_moderate", [60, 180], JACK, /driveshaft|drive shaft|propeller shaft|u-?joint|universal joint|carrier bearing/),
   job("cv-axle", "Replace a CV axle", "diy_moderate", [60, 180], JACK, /half ?shaft|\bcv\b|axle shaft|drive axle|front axle|intermediate shaft/),
   job("wheel-bearing", "Replace a wheel bearing or hub", "diy_moderate", [60, 180], `${JACK}, possibly a press`, /wheel bearing|hub (bearing|assembly|fastener)|wheel hub/),

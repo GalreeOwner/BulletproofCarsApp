@@ -10,12 +10,23 @@ import { z } from "zod";
 import type { GenEvidence } from "./evidence";
 
 // Which Claude model writes the wording. Prices are US$ per million tokens (standard rate;
-// batch mode is half). Used only for the cost line printed at the end.
-export const MODELS = {
+// batch mode is half), checked Dec 2026. Haiku has two price cards: a request over 100,000 input
+// tokens costs five times as much, so keep Haiku requests under it (--excerpts). Haiku also counts
+// the same text as about 30% more tokens than Sonnet does.
+type Price = { id: string; in: number; out: number; long?: { over: number; in: number; out: number } };
+export const MODELS: Record<"opus" | "sonnet" | "haiku", Price> = {
   opus: { id: "claude-opus-5-5", in: 4, out: 20 },
   sonnet: { id: "claude-sonnet-5-5", in: 2, out: 10 },
-} as const;
+  haiku: { id: "claude-haiku-5-5", in: 0.1, out: 0.5, long: { over: 100_000, in: 0.5, out: 2.5 } },
+};
 export type ModelKey = keyof typeof MODELS;
+
+/** What one request costs in US$. Price card chosen by that request's own input size. */
+export function costOf(model: ModelKey, input: number, output: number, batch: boolean): number {
+  const m = MODELS[model];
+  const p = m.long && input > m.long.over ? m.long : m;
+  return ((input * p.in + output * p.out) / 1_000_000) * (batch ? 0.5 : 1);
+}
 
 const Wording = z.object({
   issues: z.array(
@@ -100,12 +111,14 @@ function render(vehicle: string, ev: GenEvidence): string {
   return out.join("\n");
 }
 
+export type Effort = "low" | "medium" | "high";
+
 /** The request for one generation. Same shape for instant and batch mode. */
-export function wordingRequest(model: ModelKey, vehicle: string, ev: GenEvidence): Anthropic.MessageCreateParamsNonStreaming {
+export function wordingRequest(model: ModelKey, vehicle: string, ev: GenEvidence, effort: Effort = "medium"): Anthropic.MessageCreateParamsNonStreaming {
   return {
     model: MODELS[model].id,
-    max_tokens: 32000,
-    output_config: { effort: "medium", format: { type: FORMAT.type, schema: FORMAT.schema } },
+    max_tokens: 64000, // Haiku can think for 30,000 tokens before it answers; a cut-off answer is wasted money
+    output_config: { effort, format: { type: FORMAT.type, schema: FORMAT.schema } },
     system: SYSTEM,
     messages: [{ role: "user", content: render(vehicle, ev) }],
   };
