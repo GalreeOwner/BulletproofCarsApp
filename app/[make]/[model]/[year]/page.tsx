@@ -89,7 +89,7 @@ function answers(d: Data) {
     .sort((a, b) => b.complaint_count - a.complaint_count).slice(0, 4);
   if (diy.length) faq.push({
     q: `Which ${v} problems can you fix yourself?`,
-    a: `Going by our repair difficulty ratings, these are home jobs: ${list(diy.map((i) => `${lower(i.title)} (${DIFFICULTY_LABEL[i.job!.difficulty]}, about ${repairTime(i.job!.time_minutes_low, i.job!.time_minutes_high)})`))}. Each problem on this page shows its rating. Anything marked Pro only: safety involves brakes, steering, airbags, seat belts, high voltage or fuel under pressure, so leave it to a shop.`,
+    a: `Going by our repair difficulty ratings, ${diy.length === 1 ? "this is a home job" : "these are home jobs"}: ${list(diy.map((i) => `${lower(i.title)} (${DIFFICULTY_LABEL[i.job!.difficulty]}, about ${repairTime(i.job!.time_minutes_low, i.job!.time_minutes_high)})`))}. Each problem on this page shows its rating. Anything marked Pro only: safety involves brakes, steering, airbags, seat belts, high voltage or fuel under pressure, so leave it to a shop.`,
   });
 
   // "Is the 2016 Civic a good year?" Answered as a comparison of report counts, never a verdict.
