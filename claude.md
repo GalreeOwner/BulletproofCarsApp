@@ -76,6 +76,7 @@ Never paste a key into chat or code. `.env*` is gitignored.
 - A year page with fewer than **3** complaint-based problems (`MIN_ISSUES_TO_INDEX`) is `noindex` and left out of the sitemap and llms.txt.
 - Canonical host: **`https://www.tuunup.com`** (`lib/site.ts`, Sam 13 Dec 2026). The bare domain redirects to www in Vercel; canonicals, the sitemap and llms.txt all use www. Keep the two in step or Google gets mixed signals.
 - **Vercel Analytics** (`<Analytics />` in `app/layout.tsx`): cookieless page counts, no banner needed. Turn it on in the Vercel project's Analytics tab.
+- **Google tag** (Sam, 15 Dec 2026): Tag Manager container `GTM-W884L227`, pasted as Google gave it into the `<head>` of `app/layout.tsx`, so it is on every page once. Unlike Vercel Analytics, Google Analytics sets cookies: the Terms/privacy wording should say so before the lawyer review.
 
 ## Code style
 - TypeScript, no `any` where avoidable. Small components. Plain, friendly copy, no jargon.

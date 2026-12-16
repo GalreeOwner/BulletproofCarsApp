@@ -21,6 +21,15 @@ export const viewport: Viewport = { themeColor: "#0C0D0E", colorScheme: "dark" }
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable}`}>
+      <head>
+        {/* Google tag (Tag Manager container GTM-W884L227) for Google Analytics, first thing in <head> as Google asks. */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W884L227" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
+          }}
+        />
+      </head>
       <body>
         <header className="mast">
           <div className="wrap">
