@@ -14,6 +14,8 @@
 //   --effort low|medium|high  how hard Claude thinks (default medium; thinking is billed as output)
 //   --count-tokens    free: measure each request's size and print what the run would cost, send nothing
 //   --skip civic,camry  with --all: leave these cars out (by URL name)
+//   --only civic,camry  with --all: build just these cars (by URL name)
+//   --years 2000-2007,2021-2025  one or more year ranges, comma-separated (works with --all too)
 //   --now             skip the batch service: full price, answers right away
 //   --resume          pick up the last batch after the window was closed (add --ai sonnet for a Sonnet batch)
 //   --dry-run         do everything except save to Supabase (writes preview files instead)
@@ -40,7 +42,7 @@ const BATCH_DIR = path.resolve(".cache/batches");
 const lastBatchFile = (ai: ModelKey) => path.join(BATCH_DIR, `last-${ai}.json`);
 const POLL_MS = 30_000;
 
-type Options = { all: boolean; skip?: string; make?: string; model?: string; years?: string; ai: ModelKey; excerpts: number; effort: Effort; countOnly: boolean; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean; yes: boolean };
+type Options = { all: boolean; skip?: string; only?: string; make?: string; model?: string; years?: string; ai: ModelKey; excerpts: number; effort: Effort; countOnly: boolean; now: boolean; dryRun: boolean; noAi: boolean; refresh: boolean; yes: boolean };
 
 // The catalogue holds about 900 generations, so a bare --all would spend roughly $100. Any paid run
 // bigger than this stops and says what it would cost, unless --yes is given (Sam, 13 Dec 2026).
@@ -61,7 +63,7 @@ function readOptions(): Options & { resume: boolean } {
   const effort = (arg("effort") ?? "medium") as Effort;
   if (!["low", "medium", "high"].includes(effort)) throw new Error("--effort must be low, medium or high");
   return {
-    all: flag("all"), skip: arg("skip"), make: arg("make"), model: arg("model"), years: arg("years"), ai, excerpts, effort, countOnly: flag("count-tokens"),
+    all: flag("all"), skip: arg("skip"), only: arg("only"), make: arg("make"), model: arg("model"), years: arg("years"), ai, excerpts, effort, countOnly: flag("count-tokens"),
     now: flag("now"), noAi, dryRun: flag("dry-run") || noAi, refresh: flag("refresh-data"), resume: flag("resume"), yes: flag("yes"),
   };
 }
@@ -69,16 +71,24 @@ function readOptions(): Options & { resume: boolean } {
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 function parseYears(s: string | undefined): number[] {
   if (!s) return range(SEED_YEARS.start, SEED_YEARS.end);
-  const m = s.match(/^(\d{4})(?:-(\d{4}))?$/);
-  if (!m) throw new Error(`--years must look like 2010 or 2006-2011, got "${s}"`);
-  const a = +m[1], b = m[2] ? +m[2] : a;
-  if (b < a) throw new Error("--years end is before start");
-  return range(a, b);
+  return s.split(",").flatMap((part) => {
+    const m = part.trim().match(/^(\d{4})(?:-(\d{4}))?$/);
+    if (!m) throw new Error(`--years must look like 2010, 2006-2011 or 2000-2007,2021-2025, got "${s}"`);
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    if (b < a) throw new Error("--years end is before start");
+    return range(a, b);
+  });
 }
 
 async function buildJobs(o: Options): Promise<Job[]> {
   let vehicles: SeedVehicle[];
-  if (o.all) { const skip = new Set((o.skip ?? "").split(",").map((s) => s.trim().toLowerCase())); vehicles = SEED.filter((v) => !skip.has(v.slug)); }
+  if (o.all) {
+    const list = (s?: string) => new Set((s ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+    const skip = list(o.skip), only = list(o.only);
+    const unknown = [...only].filter((s) => !SEED.some((v) => v.slug === s));
+    if (unknown.length) throw new Error(`--only: not in the seed list: ${unknown.join(", ")}`);
+    vehicles = SEED.filter((v) => !skip.has(v.slug) && (!only.size || only.has(v.slug)));
+  }
   else {
     if (!o.make || !o.model) throw new Error("Give --make and --model (or --all). Example: --make Honda --model Civic --years 2006-2011");
     const v = findSeed(o.make, o.model);
