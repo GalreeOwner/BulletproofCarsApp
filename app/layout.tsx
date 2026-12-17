@@ -18,6 +18,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0C0D0E", colorScheme: "dark" };
 
+// Impact.com (affiliate network) ownership check. Impact asks for a `value` attribute, not the usual
+// `content`, which React's types don't allow on <meta>, so it goes in through a spread.
+const impactVerification = { name: "impact-site-verification", value: "7321818b-39fa-413b-a6bd-c25d5ff715e0" };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable}`}>
@@ -29,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             __html: "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
           }}
         />
+        <meta {...impactVerification} />
       </head>
       <body>
         <header className="mast">
