@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#0C0D0E", colorScheme: "dark" }
 
 // Impact.com (affiliate network) ownership check. Impact asks for a `value` attribute, not the usual
 // `content`, which React's types don't allow on <meta>, so it goes in through a spread.
-const impactVerification = { name: "impact-site-verification", value: "7321818b-39fa-413b-a6bd-c25d5ff715e0" };
+const impactVerification = { name: "impact-site-verification", value: "1239502f-6ae6-447c-ba1d-27ef0bedd6c9" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
