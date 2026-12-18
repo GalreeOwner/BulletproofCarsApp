@@ -101,6 +101,14 @@ export default function HowItWorksPage() {
           <a href={NHTSA_RECALLS_URL}>nhtsa.gov/recalls</a>.
         </p>
 
+        <h2>Extended warranties</h2>
+        <p>
+          Carmakers sometimes agree to cover one part for longer than the original warranty, and file the document with
+          NHTSA. We read each document ourselves before listing it, link
+          to it, and stop showing a program once the car is too old for it. Your engine, build date and mileage can still
+          rule your car out, so have a dealer check your VIN. Our list doesn&apos;t include every program.
+        </p>
+
         <h2>How hard is the repair</h2>
         <p>
           We wrote {JOBS.length} repair jobs by hand and match each problem to one by the part that fails. Each job has a

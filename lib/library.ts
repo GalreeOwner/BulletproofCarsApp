@@ -109,6 +109,45 @@ export const getIssues = cache(async (modelId: string, year: number): Promise<Is
   }));
 });
 
+/** A part the carmaker agreed to cover for longer. Source of truth: scripts/library/warranties.ts. */
+export type Warranty = {
+  slug: string;
+  part: string;
+  covers: string;
+  conditions: string | null;
+  years: number | null;
+  miles: number | null;
+  pays_percent: number;
+  source_url: string;
+  /** The listed problem this pays for, if there is one. */
+  issue_id: string | null;
+};
+
+/**
+ * Extended warranties a car of this year could still have. The clock starts when the car was first
+ * sold, which we don't know, so one is dropped only once the whole calendar year of its end has passed.
+ */
+export const getWarranties = cache(async (modelId: string, year: number): Promise<Warranty[]> => {
+  const { data, error } = await supabase
+    .from("warranty_extension_years")
+    .select("issue_id, warranty_extensions(slug, part, covers, conditions, years, miles, pays_percent, source_url)")
+    .eq("model_id", modelId)
+    .eq("year", year);
+  if (error) fail("extended warranties", error.message);
+  type Row = { issue_id: string | null; warranty_extensions: Omit<Warranty, "issue_id"> };
+  const thisYear = new Date().getFullYear();
+  return ((data ?? []) as unknown as Row[])
+    .map(({ issue_id, warranty_extensions: w }) => ({ ...w, issue_id }))
+    .filter((w) => w.years === null || year + Math.ceil(w.years) >= thisYear)
+    .sort((a, b) => a.part.localeCompare(b.part) || a.slug.localeCompare(b.slug));
+});
+
+/** "10 years or 120,000 miles, whichever comes first", "15 years at any mileage", "the life of the car". */
+export function warrantyTerm(w: Pick<Warranty, "years" | "miles">): string {
+  if (w.years === null) return "the life of the car";
+  return `${w.years} years ${w.miles ? `or ${miles(w.miles)} miles, whichever comes first` : "at any mileage"}`;
+}
+
 /** "DIY: easy", "Pro only: safety". The levels are defined in scripts/library/jobs.ts. */
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   diy_easy: "DIY: easy",

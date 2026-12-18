@@ -17,7 +17,7 @@ export async function GET() {
     "",
     "> The parts most likely to fail on a specific car and model year, ranked by how soon to deal with them. Built from owner complaints, recalls and manufacturer service bulletins filed with NHTSA, the US vehicle safety agency.",
     "",
-    "Each year page lists known problems with: the part involved, what the owner notices, how many owners reported it for that year, the usual mileage, related service bulletins, and a label (Replace now, Plan for it, Keep an eye on it). Recalls are listed separately. Years in the same generation share most of their problems, and each year shows its own report count.",
+    "Each year page lists known problems with: the part involved, what the owner notices, how many owners reported it for that year, the usual mileage, related service bulletins, and a label (Replace now, Plan for it, Keep an eye on it). Recalls are listed separately, and so are extended warranties: parts the carmaker agreed to cover for longer, with the length, the conditions and a link to the carmaker's document. Years in the same generation share most of their problems, and each year shows its own report count.",
     "",
     "Tuunup is general information about a model of car, not a diagnosis of any one car. Owner complaints are unverified. Whether a recall applies to a specific car depends on its VIN (nhtsa.gov/recalls).",
     "",

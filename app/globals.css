@@ -100,6 +100,8 @@ a:hover { color: var(--chalk); }
 .u3 { border-color: var(--rule); color: var(--steel); }
 .u3::before { background: transparent; border: 1px solid currentColor; }
 .tag { font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 7px; border: 1px solid var(--rule); color: var(--steel); border-radius: var(--radius); white-space: nowrap; }
+a.tag { text-decoration: none; }
+.tag.covered { color: var(--amber); border-color: var(--amber); }
 .tag.recall { color: var(--chalk); background: var(--gunmetal); border-color: var(--gunmetal); }
 
 /* Checklist */
@@ -130,6 +132,9 @@ a:hover { color: var(--chalk); }
 .recalls .item { grid-template-columns: minmax(0, 1fr); padding: 16px 0; }
 .recalls .item:last-child { border-bottom: 0; }
 .recalls h2 { font-size: 28px; }
+/* Extended warranties use the same box, marked in amber. */
+.recalls.covered { border-left-color: var(--amber); }
+.recalls b { font-weight: 600; }
 
 /* Panels, fields, buttons */
 .panel { border: 1px solid var(--rule); background: var(--graphite); border-radius: var(--radius); padding: 22px; display: grid; gap: 16px; align-content: start; }

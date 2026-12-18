@@ -9,7 +9,8 @@
     "lint": "eslint",
     "build-library": "tsx scripts/build-library.ts",
     "check-jobs": "tsx scripts/check-jobs.ts",
-    "link-jobs": "tsx scripts/link-jobs.ts"
+    "link-jobs": "tsx scripts/link-jobs.ts",
+    "load-warranties": "tsx scripts/load-warranties.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DoneBox from "./DoneBox";
 import {
-  carPath, DIFFICULTY_LABEL, findModel, getCatalog, getGenerations, getIssues, miles, MIN_ISSUES_TO_INDEX, repairTime, systemOf, vehicleName,
-  type Issue, type ModelEntry,
+  carPath, DIFFICULTY_LABEL, findModel, getCatalog, getGenerations, getIssues, getWarranties, miles, MIN_ISSUES_TO_INDEX, repairTime, systemOf, vehicleName, warrantyTerm,
+  type Issue, type ModelEntry, type Warranty,
 } from "@/lib/library";
 import { NHTSA_RECALLS_URL, SITE_URL } from "@/lib/site";
 
@@ -24,19 +24,19 @@ async function load(p: Awaited<Params["params"]>) {
   if (!/^\d{4}$/.test(p.year)) return null;
   const e = await findModel(p.make, p.model);
   if (!e || !e.years.some((y) => y.year === year)) return null;
-  const [all, gens] = await Promise.all([getIssues(e.model.id, year), getGenerations(e.model.id)]);
+  const [all, gens, warranties] = await Promise.all([getIssues(e.model.id, year), getGenerations(e.model.id), getWarranties(e.model.id, year)]);
   const issues = all.filter((i) => !i.has_recall);
   const recalls = all.filter((i) => i.has_recall);
   const gen = gens.find((g) => year >= g.year_start && year <= g.year_end) ?? null;
   const updated = all.reduce((m, i) => (i.updated_at > m ? i.updated_at : m), "");
-  return { e, year, issues, recalls, gen, updated };
+  return { e, year, issues, recalls, warranties, gen, updated };
 }
 type Data = NonNullable<Awaited<ReturnType<typeof load>>>;
 
 // Titles often contain their own "and", so items are separated with semicolons.
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")}; and ${xs[xs.length - 1]}`);
 // "Steering feels sticky" → "steering feels sticky"; "AC", "ABS" and "EcoBoost" keep their capitals.
-const lower = (s: string) => (/^[A-Z][a-z]*(?=[\s,]|$)/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const lower = (s: string) => (/^[A-Z](?:[a-z]*(?=[\s,]|$)|[a-z]+(?=[:-]))/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
 const reports = (n: number) => `${miles(n)} owner report${n === 1 ? "" : "s"}`;
@@ -60,6 +60,12 @@ function answers(d: Data) {
     { q: `What are the most common problems on the ${v}?`, a: common },
     { q: `Does the ${v} have recalls?`, a: recalls },
   ];
+
+  // "2017 CR-V extended warranty". Asked only when there is one: our list is not every program ever run.
+  if (d.warranties.length) faq.push({
+    q: `Does the ${v} have an extended warranty?`,
+    a: `On some parts, for some cars. ${d.e.make.name} extended the cover on: ${list(d.warranties.map((w) => `${lower(w.part)} (${warrantyTerm(w)})`))}. Time counts from the day the car was first sold. Your engine, build date and mileage can rule it out, so ask a ${d.e.make.name} dealer to check your VIN before you pay for the repair.`,
+  });
 
   // "Does the 2016 Honda Civic have transmission problems?"
   const bySystem = new Map<string, Issue[]>();
@@ -148,12 +154,29 @@ function IssueItem({ i, d }: { i: Issue; d: Data }) {
         <div className="item-top">
           <span className={`badge ${cls}`}>{label}</span>
           {i.strands_driver && <span className="tag">Can leave you stranded</span>}
+          {d.warranties.some((w) => w.issue_id === i.id) && <a className="tag covered" href="#warranties">May be covered</a>}
         </div>
         <h3>{i.title}</h3>
         <p className="part">{systemOf(i.nhtsa_component)} · {i.part_name}</p>
         <p className="symptom">{i.symptom}</p>
         <Evidence i={i} d={d} />
         {i.job && <Repair job={i.job} />}
+      </div>
+    </li>
+  );
+}
+
+function WarrantyItem({ w, make }: { w: Warranty; make: string }) {
+  return (
+    <li className="item">
+      <div className="item-body">
+        <h3>{w.part}</h3>
+        <p className="symptom">{w.covers}</p>
+        <p className="symptom">
+          <b>{make} {w.pays_percent < 100 ? `pays ${w.pays_percent}% of this repair` : "covers this"} for {warrantyTerm(w)}.</b>{" "}
+          {w.conditions}
+        </p>
+        <p className="evidence"><a href={w.source_url}>{make}&apos;s document at NHTSA (PDF)</a></p>
       </div>
     </li>
   );
@@ -232,7 +255,7 @@ function OtherYears({ e, year, d }: { e: ModelEntry; year: number; d: Data }) {
 export default async function YearPage({ params }: Params) {
   const d = await load(await params);
   if (!d) notFound();
-  const { e, year, issues, recalls } = d;
+  const { e, year, issues, recalls, warranties } = d;
   const a = answers(d);
   const urgentRecalls = recalls.filter((r) => r.urgency === 1).length;
   const updated = d.updated ? new Date(d.updated).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
@@ -255,6 +278,7 @@ export default async function YearPage({ params }: Params) {
         <div className="stats">
           <span><b>{issues.length}</b> known problem{issues.length === 1 ? "" : "s"}</span>
           {recalls.length > 0 && <span><a href="#recalls"><b>{recalls.length}</b> recall{recalls.length > 1 ? "s" : ""} issued</a></span>}
+          {warranties.length > 0 && <span><a href="#warranties"><b>{warranties.length}</b> extended warrant{warranties.length > 1 ? "ies" : "y"}</a></span>}
           {updated && <span>Updated {updated}</span>}
         </div>
         <p className="answer">{a.common}</p>
@@ -278,6 +302,25 @@ export default async function YearPage({ params }: Params) {
             <p className="muted" style={{ fontSize: 13 }}>
               Based on what owners reported to NHTSA for this model year. It can&apos;t tell you what is wrong with your car; a mechanic can.
             </p>
+          </div>
+        </section>
+      )}
+
+      {warranties.length > 0 && (
+        <section className="sec" id="warranties" aria-labelledby="warranties-h">
+          <header>
+            <span className="num">#{++n}</span>
+            <h2 className="display" id="warranties-h">Extended warranties</h2>
+          </header>
+          <div className="body">
+            <div className="recalls covered">
+              <p>
+                Carmakers sometimes cover one part for longer than the original warranty. These may still apply to
+                a {a.v}, counted from the day it was first sold. Ask a {e.make.name} dealer to check your VIN before you
+                pay for the repair. If you already paid, ask about a refund.
+              </p>
+              <ul>{warranties.map((w) => <WarrantyItem key={w.slug} w={w} make={e.make.name} />)}</ul>
+            </div>
           </div>
         </section>
       )}
