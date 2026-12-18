@@ -38,7 +38,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <header className="mast">
           <div className="wrap">
-            <Link href="/" className="wordmark" aria-label="Tuunup home">Tuun<span>up</span></Link>
+            <Link href="/" className="logo" aria-label="Tuunup home">
+              {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing for next/image to optimise */}
+              <img src="/tuunup-logo.svg" alt="" width={147} height={30} />
+            </Link>
             <nav aria-label="Main"><Link href="/#cars">All cars</Link></nav>
           </div>
         </header>

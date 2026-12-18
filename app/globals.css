@@ -54,12 +54,7 @@ a:hover { color: var(--chalk); }
 /* Masthead and footer */
 .mast { border-bottom: 1px solid var(--rule); }
 .mast .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; }
-.wordmark {
-  font-family: var(--display); font-stretch: 100%; font-weight: 900; font-size: 22px;
-  letter-spacing: 0.04em; text-transform: uppercase; color: var(--chalk); text-decoration: none;
-}
-.wordmark span { color: var(--amber); }
-.wordmark:hover { color: var(--chalk); }
+.logo { display: flex; align-items: center; min-height: 44px; }
 .mast nav a { font: 500 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--steel); text-decoration: none; padding: 14px 0; }
 .mast nav a:hover { color: var(--chalk); }
 
